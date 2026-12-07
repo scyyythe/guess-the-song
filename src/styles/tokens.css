@@ -1,0 +1,139 @@
+@import '@fontsource/audiowide/400.css';
+@import '@fontsource/outfit/400.css';
+@import '@fontsource/outfit/500.css';
+@import '@fontsource/outfit/600.css';
+@import '@fontsource/outfit/700.css';
+@import '@fontsource/outfit/800.css';
+
+:root {
+  --bg: #0a0614;
+  --panel: rgba(20, 12, 38, 0.85);
+  --panel-strong: rgba(20, 12, 38, 0.92);
+
+  --purple: #a855f7;
+  --purple-light: #c4b5fd;
+  --purple-lighter: #e9d5ff;
+  --blue: #38bdf8;
+  --blue-light: #7dd3fc;
+  --blue-lighter: #bae6fd;
+  --pink: #f472b6;
+  --pink-light: #f9a8d4;
+  --pink-lighter: #fce7f3;
+  --gold: #fbbf24;
+  --gold-light: #fde68a;
+  --green: #22c55e;
+
+  --text: #f5f3ff;
+  --text-soft: #d8cff5;
+  --muted: #b8aedb;
+  --dim: #8e82b8;
+
+  --font-display: 'Audiowide', sans-serif;
+  --font-body: 'Outfit', sans-serif;
+
+  --glow-purple: 0 0 20px rgba(168, 85, 247, 0.6);
+  --glow-pink: 0 0 24px rgba(244, 114, 182, 0.55);
+  --glow-blue: 0 0 20px rgba(56, 189, 248, 0.55);
+
+  --radius-card: 24px;
+  --radius-control: 14px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  overflow: hidden;
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+:focus-visible {
+  outline: 3px solid var(--blue-light);
+  outline-offset: 3px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Shared building blocks */
+.card {
+  background: var(--panel);
+  border: 1px solid rgba(168, 85, 247, 0.35);
+  border-radius: var(--radius-card);
+  padding: 24px;
+}
+
+.card-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 24px;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border-radius: 999px;
+  font-size: 18px;
+  font-weight: 600;
+  border: 1px solid currentColor;
+  white-space: nowrap;
+}
+.pill--blue { color: var(--blue-light); border-color: rgba(56, 189, 248, 0.5); }
+.pill--purple { color: var(--purple-lighter); border-color: var(--purple); background: rgba(168, 85, 247, 0.18); }
+.pill--pink { color: var(--pink-lighter); border-color: var(--pink); background: rgba(244, 114, 182, 0.16); }
+
+.btn {
+  min-height: 44px;
+  border-radius: var(--radius-control);
+  font-size: 20px;
+  font-weight: 700;
+  border: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  transition: filter 0.15s, box-shadow 0.15s, opacity 0.15s;
+}
+.btn:hover:not(:disabled) { filter: brightness(1.1); }
+.btn--primary { background: var(--purple); color: var(--bg); box-shadow: var(--glow-purple); }
+.btn--secondary {
+  background: transparent;
+  color: var(--text-soft);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  font-weight: 600;
+}
+.btn--danger { background: var(--pink); color: var(--bg); box-shadow: var(--glow-pink); }
+.btn:disabled { opacity: 0.45; box-shadow: none; filter: grayscale(0.4); }
