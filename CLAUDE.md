@@ -23,7 +23,7 @@ A party game for a real-life gathering. Angel is the **only host** and runs ever
 1. **Guess the Song.** A short audio clip plays with no title and no lyrics shown. Players shout their guesses. The host controls the music, picks the player who guessed correctly and confirms. The song title and its lyrics are then revealed.
 2. **Sing the Song.** The player who guessed correctly sings. The lyrics are shown at first so they can follow along; with a timed lyrics file the current line follows the music. The host progressively hides lyrics (line by line, or everything that's left) and can stop the background music at any moment. The player carries on from memory. The host judges and awards points.
 
-The game runs for up to 20 rounds (one per song in the collection). The scoreboard shows the leader throughout and the **winner** (or co-winners) at the end.
+The game runs for one round per song in the collection (20 by default). The scoreboard shows the leader throughout and the **winner** (or co-winners) at the end.
 
 ---
 
@@ -90,7 +90,7 @@ Rules:
 
 ### 4.1 Song collection
 
-Default collection of 20 songs (titles only, in this order; titles are fixed and always come from `src/data/songs.ts`):
+Default collection of 20 songs (titles only, in this order, from `src/data/songs.ts`). The host can then add, rename and delete songs (see below):
 
 | # | Title |
 |---|---|
@@ -116,10 +116,18 @@ Default collection of 20 songs (titles only, in this order; titles are fixed and
 | 20 | No One |
 
 Requirements:
+- **Editing the list** (dashboard → **Edit songs** dialog):
+  - **Rename** a title in place (Enter or leaving the field saves).
+  - **Delete** a song after an inline confirmation. Its audio is removed too, and it drops out of the played list and history.
+  - **Add** a song at the end; it starts with no audio, no lyrics and a 30-second clip.
+  - Titles must be non-empty, at most 80 characters and unique (case-insensitive). The list holds up to 100 songs.
+  - The song on stage during a game can't be deleted. With no songs, the game can't start.
+  - Songs keep a stable internal `id`; the number the room sees ("01", "02", …) is the song's position in the list, so numbers close up after a delete.
+- **Titles are hidden on the dashboard by default**, because the room sees that screen. Each row shows its number, a masked bar and the readiness dots. **Show titles** / **Hide titles** toggles them for the host; they are hidden again after every reload.
 - **Selection modes:** Random (default) or Manual.
   - Random picks uniformly from unplayed songs.
   - Manual: on the dashboard the host picks the first song from the unplayed songs; after that, Next / Next round take the next unplayed song in list order. The host can also jump to any unplayed song from the Host control panel ("Play a specific song next…").
-- **No repeats:** played songs can't be picked again until reset. The dashboard shows "X of 20 played".
+- **No repeats:** played songs can't be picked again until reset. The dashboard shows "X of N played".
 - **Reset collection:** clears the played list (after a confirmation).
 - **Per-song settings (Song library, in the Host control panel):**
   - **Audio file:** MP3, M4A or WAV (drop or browse). Stored in IndexedDB so it works offline; its duration is read on upload.
@@ -228,7 +236,7 @@ Ignored while typing in a field and while a dialog that blocks shortcuts (Exit g
 - **After sign-in:**
   - No cloud backup yet: the laptop's game is uploaded.
   - Backup identical to the laptop's game: nothing to do.
-  - Laptop holds a blank game (setup, no players, no audio or lyrics): the backup is restored automatically, including downloading missing audio into IndexedDB.
+  - Laptop holds a blank game (setup, no players, no audio or lyrics, the default song list): the backup is restored automatically, including downloading missing audio into IndexedDB.
   - Otherwise: the host chooses **Use the cloud backup** or **Keep this laptop's game**. Nothing is uploaded until they choose.
 - **Supabase project** "scyyythe's Project" (`ptylwkbyrvswzjfrknhq`). The URL and publishable key live in `.env` (`VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`); both are public by design. With them empty, the app builds with no cloud feature.
   - Table `public.host_games` (`user_id` uuid PK → `auth.users`, `state` jsonb, `updated_at`). RLS lets a host read and write only their own row; `anon` has no access.
@@ -245,7 +253,7 @@ All screens are 16:9 with 32–48px outer padding and the shared neon theme (sec
 - **Header:** mic logo tile (pink glow) + title "Guess the Song **&** Sing It" (Audiowide), subtitle "Host dashboard · Party night". On the right are the **Cloud backup** button and the pills "Round 0 of 20" (blue) and "HOST MODE" (purple).
 - **Three-column body:**
   1. **Players** (380px): count ("6 registered"), name input + **Add** button, player list (avatar, name, remove ✕).
-  2. **Song collection** (fluid): legend (Audio dot, Lyrics dot, "0 of 20 played"), the 20 songs in a 2-column list (number, title, audio dot, lyrics dot), a helper line about hollow dots, and a **Song library** button that opens the Host control panel. In Manual mode the list becomes a single-select picker of unplayed songs.
+  2. **Song collection** (fluid): legend (Audio dot, Lyrics dot, "0 of 20 played"), the songs in a 2-column list (number, masked title unless shown, audio dot, lyrics dot) that scrolls when it's longer than the card, a helper line about hollow dots, and the buttons **Show titles** / **Hide titles**, **Edit songs** (song list editor dialog) and **Song library** (opens the Host control panel). In Manual mode the list becomes a single-select picker of unplayed songs.
   3. **Right column** (400px): "How songs are picked" (Random / Manual toggle, "No song repeats until all 20 are played", **Reset collection**), a stats tile (Players · Songs · Stages), and a big **START GAME** button (purple→pink, "Round 1 · Guess the Song").
 - A decorative waveform strip runs along the bottom edge.
 
@@ -315,7 +323,7 @@ All screens are 16:9 with 32–48px outer padding and the shared neon theme (sec
 - **Buttons:** min height 44px (dock and control buttons 54–60px, primary CTAs 66–76px), radius 12–16px, labels 18–22px bold. Primary = solid fill + glow; secondary = 1px tinted border on transparent; icon-only = 56×56 with `aria-label`.
 - **Pills:** radius 999px, 1px colored border, tinted fill, 18px bold uppercase for stage labels.
 - **Cards:** radius 24px, 1px border in the section's color at ~35–45% opacity.
-- **Dialogs** (Exit game, Cloud backup): centered card with a 2px colored border and glow over a blurred dark backdrop; Esc closes; they block the game's shortcuts while open.
+- **Dialogs** (Exit game, Cloud backup, Edit song list): centered card with a 2px colored border and glow over a blurred dark backdrop; Esc closes; they block the game's shortcuts while open.
 - **Selection groups** (player picker, points, manual song pick): real radio semantics (`role="radiogroup"` / `aria-checked`). Selected = 2px colored border + tinted fill + glow.
 - **Waveform:** vertical bars with rounded tops in the theme colors (animated while audio plays; static when paused or stopped).
 - **Icons:** inline stroke SVG (`src/components/Icon.tsx`, 2–2.2px stroke, round caps). **No emoji.**
@@ -333,8 +341,8 @@ All screens are 16:9 with 32–48px outer padding and the shared neon theme (sec
 type SongAudio = { blobKey: string; fileName: string; mime: string; durationSec: number };
 
 type Song = {
-  id: string;             // "01".."20"
-  title: string;          // always from the bundled list
+  id: string;             // "01".."20" for the defaults, "song-…" for added songs; shown number = list position
+  title: string;          // editable by the host
   audio?: SongAudio;      // file itself lives in IndexedDB under blobKey
   clipStartSec: number;   // default 0
   clipLengthSec: number;  // default 30
@@ -372,7 +380,7 @@ type GameState = {
 ```
 
 **Persistence:**
-- `GameState` (minus audio blobs) is saved to `localStorage` (`gtss.state.v1`) after every change. On load it is normalized: titles come from the bundled list, and music starts stopped.
+- `GameState` (minus audio blobs) is saved to `localStorage` (`gtss.state.v1`) after every change. On load it is normalized: the host's song list is kept as saved (the default list is used only when none is saved), played/history entries for missing songs are dropped, and music starts stopped.
 - Audio files live in **IndexedDB** (db `gtss-audio`, store `files`), keyed by `blobKey` (`song-{id}-{timestamp}`).
 - The optional cloud copy is described in section 4.6. A restore goes through the `LOAD_STATE` action with a normalized state.
 
@@ -399,9 +407,9 @@ src/
   audio/      AudioController
   cloud/      Supabase client + backup helpers, CloudContext (sync), CloudButton (dialog), tests
   screens/    MainDashboard, GuessSong, SingChallenge, HostPanel, Scoreboard
-  components/ Stage, ScreenHeader, ExitGame, MusicDock, MusicPill, LyricsKaraoke, Waveform,
+  components/ Stage, ScreenHeader, ExitGame, SongListEditor, MusicDock, MusicPill, LyricsKaraoke, Waveform,
               WaveStrip, PlayerAvatar, Icon
-  data/songs.ts   the 20 default titles (no lyrics)
+  data/songs.ts   the 20 default titles (no lyrics), the starting list
   styles/     tokens.css (colors, fonts, glows), screens.css (shared pieces)
 ```
 
@@ -410,7 +418,8 @@ src/
 ## 9. Acceptance checklist
 
 - [x] Host can add and remove players before starting. Start is disabled with fewer than 1 player.
-- [x] All 20 titles are listed. Audio and lyrics indicators reflect the uploads.
+- [x] All songs are listed with titles hidden until the host shows them. Audio and lyrics indicators reflect the uploads.
+- [x] The host can add, rename and delete songs; edits persist across a reload.
 - [x] Audio upload + clip start/length + lyrics (plain or timed) persist across a page reload, offline.
 - [x] Random mode never repeats a song until all 20 are played. Reset collection clears this.
 - [x] Manual mode only offers unplayed songs.
@@ -437,7 +446,7 @@ src/
 3. **Current-line advance:** manual by default; timed (`.lrc`) lyrics follow the music.
 4. **Ties at game end:** co-winners side by side.
 5. **Point presets:** +1 only, plus the custom points box.
-6. **Players and titles:** song titles stay fixed. Players can only be added before the game starts.
+6. **Players and titles:** the host can add, rename and delete songs; titles are hidden on the dashboard unless the host shows them. Players can only be added before the game starts.
 7. **Tech stack:** React + Vite (static, offline-first), deployable to Vercel.
 8. **Exit button:** on every in-game screen.
 9. **Cloud backup:** Supabase, with email sign-in; it backs up players, scores, song settings, lyrics and audio.

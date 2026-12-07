@@ -1,5 +1,5 @@
 import type { ColorIndex, GameState, Player, Round, SelectionMode, Song, SongAudio } from './types';
-import { createDefaultSongs } from '../data/songs';
+import { createDefaultSongs, DEFAULT_CLIP_LENGTH_SEC } from '../data/songs';
 
 export type SongPatch = {
   audio?: SongAudio | null; // null removes the audio
@@ -55,10 +55,16 @@ export type Action =
   | { type: 'NEXT_LINE' }
   | { type: 'PREV_LINE' }
   /** Timed lyrics: the line the music has reached. */
-  | { type: 'SET_LINE'; line: number };
+  | { type: 'SET_LINE'; line: number }
+  // ----- song list -----
+  | { type: 'ADD_SONG'; id: string; title: string }
+  | { type: 'RENAME_SONG'; songId: string; title: string }
+  | { type: 'DELETE_SONG'; songId: string };
 
 export const MAX_NAME_LENGTH = 24;
 export const MAX_POINTS = 100;
+export const MAX_SONG_TITLE_LENGTH = 80;
+export const MAX_SONGS = 100;
 
 export function createInitialState(): GameState {
   return {
@@ -98,6 +104,27 @@ export function validatePlayerName(state: GameState, raw: string): string | null
   const lower = name.toLowerCase();
   if (state.players.some((p) => p.name.toLowerCase() === lower)) return `${name} is already playing.`;
   return null;
+}
+
+/** Returns an error message for an invalid song title, or null if it can be used. */
+export function validateSongTitle(state: GameState, raw: string, exceptId?: string): string | null {
+  const title = raw.trim();
+  if (!title) return 'Type a song title first.';
+  if (title.length > MAX_SONG_TITLE_LENGTH) return `Keep titles to ${MAX_SONG_TITLE_LENGTH} characters.`;
+  const lower = title.toLowerCase();
+  if (state.songs.some((s) => s.id !== exceptId && s.title.toLowerCase() === lower)) return `"${title}" is already in the list.`;
+  return null;
+}
+
+/** The song's position in the list as the room sees it: "01", "02", … */
+export function songNumber(state: GameState, songId: string | undefined): string {
+  const i = state.songs.findIndex((s) => s.id === songId);
+  return i < 0 ? '—' : String(i + 1).padStart(2, '0');
+}
+
+/** The song of the game in progress can't be deleted. */
+export function canDeleteSong(state: GameState, songId: string): boolean {
+  return !(state.phase !== 'setup' && state.round?.songId === songId);
 }
 
 export function canStartGame(state: GameState): boolean {
@@ -229,6 +256,40 @@ export function reducer(state: GameState, action: Action): GameState {
     case 'SELECT_MANUAL_SONG':
       if (!unplayedSongs(state).some((s) => s.id === action.songId)) return state;
       return { ...state, manualSongId: action.songId };
+
+    // ----- song list -----
+    case 'ADD_SONG': {
+      if (state.songs.length >= MAX_SONGS || state.songs.some((s) => s.id === action.id)) return state;
+      if (validateSongTitle(state, action.title)) return state;
+      return {
+        ...state,
+        songs: [
+          ...state.songs,
+          { id: action.id, title: action.title.trim(), clipStartSec: 0, clipLengthSec: DEFAULT_CLIP_LENGTH_SEC, lyrics: [] },
+        ],
+      };
+    }
+
+    case 'RENAME_SONG': {
+      if (!state.songs.some((s) => s.id === action.songId)) return state;
+      if (validateSongTitle(state, action.title, action.songId)) return state;
+      return {
+        ...state,
+        songs: state.songs.map((s) => (s.id === action.songId ? { ...s, title: action.title.trim() } : s)),
+      };
+    }
+
+    case 'DELETE_SONG': {
+      if (!state.songs.some((s) => s.id === action.songId) || !canDeleteSong(state, action.songId)) return state;
+      const keep = (id: string) => id !== action.songId;
+      return {
+        ...state,
+        songs: state.songs.filter((s) => keep(s.id)),
+        playedSongIds: state.playedSongIds.filter(keep),
+        history: state.history.filter(keep),
+        manualSongId: state.manualSongId === action.songId ? undefined : state.manualSongId,
+      };
+    }
 
     case 'RESET_COLLECTION': {
       // The song on stage stays played if the room has already seen its title.

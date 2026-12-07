@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canStartGame, createInitialState, reducer, validatePlayerName, type Action } from './reducer';
+import { canDeleteSong, canStartGame, createInitialState, reducer, songNumber, validatePlayerName, validateSongTitle, type Action } from './reducer';
 import { loadState, saveState } from './persist';
 import type { GameState } from './types';
 
@@ -13,6 +13,54 @@ describe('song collection', () => {
     expect(s.songs[0]).toMatchObject({ id: '01', title: 'I Want It That Way', clipLengthSec: 30 });
     expect(s.songs[19]).toMatchObject({ id: '20', title: 'No One' });
     expect(s.songs.every((x) => x.lyrics.length === 0 && !x.audio)).toBe(true);
+  });
+});
+
+describe('editing the song list', () => {
+  it('adds a song at the end with default settings', () => {
+    const s = run([{ type: 'ADD_SONG', id: 'x1', title: '  Dancing Queen  ' }]);
+    expect(s.songs).toHaveLength(21);
+    expect(s.songs[20]).toEqual({ id: 'x1', title: 'Dancing Queen', clipStartSec: 0, clipLengthSec: 30, lyrics: [] });
+    expect(songNumber(s, 'x1')).toBe('21');
+  });
+
+  it('rejects empty, too long and duplicate titles (case-insensitive)', () => {
+    const s = createInitialState();
+    expect(validateSongTitle(s, '   ')).toMatch(/Type a song title/);
+    expect(validateSongTitle(s, 'x'.repeat(81))).toMatch(/80 characters/);
+    expect(validateSongTitle(s, 'wonderwall')).toMatch(/already in the list/);
+    expect(validateSongTitle(s, 'Wonderwall', '04')).toBeNull();
+    expect(run([{ type: 'ADD_SONG', id: 'x', title: 'WONDERWALL' }]).songs).toHaveLength(20);
+    expect(run([{ type: 'RENAME_SONG', songId: '01', title: 'Torn' }]).songs[0].title).toBe('I Want It That Way');
+  });
+
+  it('renames a song and keeps its uploads', () => {
+    const s = run([
+      { type: 'UPDATE_SONG', songId: '03', patch: { lyrics: ['a', 'b'] } },
+      { type: 'RENAME_SONG', songId: '03', title: 'Boulevard' },
+    ]);
+    expect(s.songs[2]).toMatchObject({ id: '03', title: 'Boulevard', lyrics: ['a', 'b'] });
+  });
+
+  it('deletes a song and forgets it was played; numbers close up', () => {
+    let s = run([add('Bea'), { type: 'SELECT_MANUAL_SONG', songId: '02' }]);
+    s = { ...s, playedSongIds: ['01'], history: ['01'] };
+    s = run([{ type: 'DELETE_SONG', songId: '01' }, { type: 'DELETE_SONG', songId: '02' }], s);
+    expect(s.songs).toHaveLength(18);
+    expect(s.playedSongIds).toEqual([]);
+    expect(s.history).toEqual([]);
+    expect(s.manualSongId).toBeUndefined();
+    expect(songNumber(s, '03')).toBe('01');
+  });
+
+  it("won't delete the song on stage, and can't start with no songs", () => {
+    const playing = run([add('Bea'), { type: 'SET_SELECTION_MODE', mode: 'manual' }, { type: 'START_GAME', rand: 0 }]);
+    const id = playing.round!.songId;
+    expect(canDeleteSong(playing, id)).toBe(false);
+    expect(run([{ type: 'DELETE_SONG', songId: id }], playing).songs).toHaveLength(20);
+    const empty = run(createInitialState().songs.map((x) => ({ type: 'DELETE_SONG', songId: x.id }) as Action), run([add('Bea')]));
+    expect(empty.songs).toHaveLength(0);
+    expect(canStartGame(empty)).toBe(false);
   });
 });
 
@@ -85,15 +133,33 @@ describe('starting the game', () => {
 });
 
 describe('persistence', () => {
-  it('round-trips state and keeps titles fixed', () => {
+  it("round-trips state, including the host's own song list", () => {
     const mem = new Map<string, string>();
     const storage = { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => void mem.set(k, v) };
-    const s = run([add('Bea')]);
-    const tampered = { ...s, songs: s.songs.map((x) => (x.id === '01' ? { ...x, title: 'Changed', lyrics: ['line'] } : x)) };
-    saveState(tampered, storage);
+    const s = run([
+      add('Bea'),
+      { type: 'RENAME_SONG', songId: '01', title: 'Changed' },
+      { type: 'DELETE_SONG', songId: '02' },
+      { type: 'ADD_SONG', id: 'new1', title: 'Brand New' },
+      { type: 'UPDATE_SONG', songId: '01', patch: { lyrics: ['line'] } },
+    ]);
+    saveState(s, storage);
     const loaded = loadState(storage);
     expect(loaded.players[0].name).toBe('Bea');
-    expect(loaded.songs[0]).toMatchObject({ title: 'I Want It That Way', lyrics: ['line'] });
+    expect(loaded.songs).toHaveLength(20);
+    expect(loaded.songs[0]).toMatchObject({ id: '01', title: 'Changed', lyrics: ['line'] });
+    expect(loaded.songs.some((x) => x.id === '02')).toBe(false);
+    expect(loaded.songs[19]).toMatchObject({ id: 'new1', title: 'Brand New', clipLengthSec: 30, lyrics: [] });
+  });
+
+  it('drops played/history entries and rounds for songs that no longer exist', () => {
+    const fresh = createInitialState();
+    const saved = { ...fresh, songs: fresh.songs.slice(1), playedSongIds: ['01', '03'], history: ['01', '03'], manualSongId: '01' };
+    const mem = new Map([['gtss.state.v1', JSON.stringify(saved)]]);
+    const loaded = loadState({ getItem: (k: string) => mem.get(k) ?? null });
+    expect(loaded.playedSongIds).toEqual(['03']);
+    expect(loaded.history).toEqual(['03']);
+    expect(loaded.manualSongId).toBeUndefined();
   });
 
   it('falls back to a fresh game on corrupt data', () => {

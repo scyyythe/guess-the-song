@@ -1,6 +1,7 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { normalizeState } from '../app/persist';
 import type { GameState } from '../app/types';
+import { createDefaultSongs } from '../data/songs';
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
@@ -31,7 +32,9 @@ export function isBlank(state: GameState): boolean {
   return (
     state.phase === 'setup' &&
     state.players.length === 0 &&
-    state.songs.every((s) => !s.audio && s.lyrics.length === 0)
+    state.songs.every((s) => !s.audio && s.lyrics.length === 0) &&
+    // An edited song list is worth keeping too.
+    JSON.stringify(state.songs.map((s) => [s.id, s.title])) === JSON.stringify(createDefaultSongs().map((s) => [s.id, s.title]))
   );
 }
 

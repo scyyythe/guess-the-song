@@ -1,4 +1,5 @@
-import type { GameState, Round } from './types';
+import type { GameState, Round, Song } from './types';
+import { DEFAULT_CLIP_LENGTH_SEC } from '../data/songs';
 import { createInitialState } from './reducer';
 
 const KEY = 'gtss.state.v1';
@@ -23,7 +24,7 @@ function normalizeRound(r: Partial<Round> | undefined): Round | undefined {
   };
 }
 
-/** Loads saved state, falling back to a fresh game. Song titles always come from the bundled list. */
+/** Loads saved state, falling back to a fresh game. */
 export function loadState(storage: Pick<Storage, 'getItem'> = localStorage): GameState {
   try {
     const raw = storage.getItem(KEY);
@@ -39,17 +40,49 @@ export function normalizeState(saved: Partial<GameState> | null | undefined): Ga
   const fresh = createInitialState();
   if (!saved || typeof saved !== 'object') return fresh;
   try {
-    // Titles stay fixed: keep the host's uploads, but take titles from the bundled list.
-    const songs = fresh.songs.map((def) => {
-      const s = saved.songs?.find((x) => x.id === def.id);
-      return s ? { ...def, ...s, title: def.title } : def;
-    });
-    const state: GameState = { ...fresh, ...saved, songs, round: normalizeRound(saved.round) };
+    const songs = normalizeSongs(saved.songs, fresh.songs);
+    const ids = new Set(songs.map((s) => s.id));
+    const known = (list: unknown) => (Array.isArray(list) ? list.filter((id): id is string => ids.has(id)) : []);
+    let round = normalizeRound(saved.round);
+    if (round && !ids.has(round.songId)) round = undefined;
+    const state: GameState = {
+      ...fresh,
+      ...saved,
+      songs,
+      playedSongIds: known(saved.playedSongIds),
+      history: known(saved.history),
+      manualSongId: saved.manualSongId && ids.has(saved.manualSongId) ? saved.manualSongId : undefined,
+      round,
+    };
     if (state.phase !== 'setup' && !state.round) state.phase = 'setup';
     return state;
   } catch {
     return fresh;
   }
+}
+
+/** The host's own song list (titles they added, renamed or deleted), with defaults filled in. */
+function normalizeSongs(saved: unknown, defaults: Song[]): Song[] {
+  if (!Array.isArray(saved)) return defaults;
+  const seen = new Set<string>();
+  const songs: Song[] = [];
+  for (const raw of saved as Partial<Song>[]) {
+    if (!raw || typeof raw.id !== 'string' || seen.has(raw.id)) continue;
+    const def = defaults.find((d) => d.id === raw.id);
+    const title = typeof raw.title === 'string' && raw.title.trim() ? raw.title.trim() : def?.title;
+    if (!title) continue;
+    seen.add(raw.id);
+    songs.push({
+      id: raw.id,
+      title,
+      audio: raw.audio,
+      clipStartSec: typeof raw.clipStartSec === 'number' ? raw.clipStartSec : 0,
+      clipLengthSec: typeof raw.clipLengthSec === 'number' ? raw.clipLengthSec : DEFAULT_CLIP_LENGTH_SEC,
+      lyrics: Array.isArray(raw.lyrics) ? raw.lyrics.filter((l): l is string => typeof l === 'string') : [],
+      ...(Array.isArray(raw.lyricTimes) && raw.lyricTimes.length === raw.lyrics?.length ? { lyricTimes: raw.lyricTimes } : {}),
+    });
+  }
+  return songs;
 }
 
 export function saveState(state: GameState, storage: Pick<Storage, 'setItem'> = localStorage): void {

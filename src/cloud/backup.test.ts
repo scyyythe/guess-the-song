@@ -10,6 +10,8 @@ describe('cloud backup helpers', () => {
     expect(isBlank({ ...fresh, players: [{ id: 'a', name: 'Bea', colorIndex: 0, score: 0, guessed: 0, sung: 0 }] })).toBe(false);
     const songs = fresh.songs.map((s, i) => (i === 0 ? { ...s, lyrics: ['line'] } : s));
     expect(isBlank({ ...fresh, songs })).toBe(false);
+    expect(isBlank({ ...fresh, songs: fresh.songs.slice(1) })).toBe(false);
+    expect(isBlank({ ...fresh, songs: fresh.songs.map((s, i) => (i ? s : { ...s, title: 'Mine' })) })).toBe(false);
   });
 
   it('leaves playback status out of the backup', () => {
@@ -33,11 +35,11 @@ describe('cloud backup helpers', () => {
     expect([...audioFiles({ ...fresh, songs })]).toEqual([['k3', 'audio/mpeg']]);
   });
 
-  it('normalizes a restored backup: fixed titles, music stopped', () => {
+  it("restores the host's song list as saved", () => {
     const fresh = createInitialState();
     const restored = normalizeState({ ...fresh, songs: [{ ...fresh.songs[0], title: 'Changed' }] });
-    expect(restored.songs[0].title).toBe(fresh.songs[0].title);
-    expect(restored.songs).toHaveLength(fresh.songs.length);
+    expect(restored.songs).toEqual([{ ...fresh.songs[0], title: 'Changed' }]);
+    expect(normalizeState({ ...fresh, songs: undefined }).songs).toHaveLength(20);
     expect(normalizeState(null)).toEqual(fresh);
   });
 });

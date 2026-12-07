@@ -1,7 +1,8 @@
 import { useId, useState, type FormEvent } from 'react';
 import { useDispatch, useGame } from '../app/GameContext';
 import { useUi } from '../app/UiContext';
-import { canStartGame, manualPick, MAX_NAME_LENGTH, unplayedSongs, validatePlayerName } from '../app/reducer';
+import { canStartGame, manualPick, MAX_NAME_LENGTH, songNumber, unplayedSongs, validatePlayerName } from '../app/reducer';
+import { SongListEditor } from '../components/SongListEditor';
 import type { SelectionMode, Song } from '../app/types';
 import { Icon } from '../components/Icon';
 import { PlayerAvatar } from '../components/PlayerAvatar';
@@ -172,8 +173,11 @@ function SongsCard({ played, total }: { played: number; total: number }) {
   const dispatch = useDispatch();
   const manual = state.selectionMode === 'manual';
   const picked = manual ? manualPick(state) : undefined;
-  const missingAudio = state.songs.filter((s) => !s.audio).length;
   const { setOverlay } = useUi();
+  // The room sees this screen: titles stay hidden unless the host shows them.
+  const [showTitles, setShowTitles] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const rows = Math.max(1, Math.ceil(state.songs.length / 2));
 
   return (
     <section className="card dash-songs" aria-labelledby="songs-title">
@@ -198,14 +202,23 @@ function SongsCard({ played, total }: { played: number; total: number }) {
 
       <ol
         className="dash-song-grid"
+        style={{ gridTemplateRows: `repeat(${rows}, auto)` }}
         {...(manual ? { role: 'radiogroup', 'aria-label': 'Pick the next song' } : {})}
       >
         {state.songs.map((song) => {
           const isPlayed = state.playedSongIds.includes(song.id);
+          const num = songNumber(state, song.id);
           const body = (
             <>
-              <span className="dash-song-num">{song.id}</span>
-              <span className="dash-song-title">{song.title}</span>
+              <span className="dash-song-num">{num}</span>
+              {showTitles ? (
+                <span className="dash-song-title">{song.title}</span>
+              ) : (
+                <span className="dash-song-title is-hidden">
+                  <span className="dash-mask" aria-hidden="true" />
+                  <span className="visually-hidden">Song {num}, title hidden</span>
+                </span>
+              )}
               {isPlayed && (
                 <span className="dash-song-played">
                   <Icon name="check" size={16} /> Played
@@ -237,19 +250,34 @@ function SongsCard({ played, total }: { played: number; total: number }) {
             </li>
           );
         })}
+        {state.songs.length === 0 && <li className="dash-songs-empty">No songs yet. Use Edit songs to add some.</li>}
       </ol>
 
       <div className="dash-songs-foot">
         <p className="dash-helper">
-          {missingAudio === total
-            ? 'Hollow dots = audio or lyrics not uploaded yet. No song has audio yet: add files in the song library.'
-            : 'Hollow dots = audio or lyrics not uploaded yet. Manage uploads in the song library.'}
+          Hollow dots = not uploaded yet.
         </p>
-        <button type="button" className="btn btn--secondary dash-library-btn" onClick={() => setOverlay('panel')}>
-          <Icon name="upload" size={20} />
-          Song library
-        </button>
+        <div className="dash-songs-actions">
+          <button
+            type="button"
+            className="btn btn--secondary dash-library-btn"
+            aria-pressed={showTitles}
+            onClick={() => setShowTitles((v) => !v)}
+          >
+            <Icon name={showTitles ? 'eyeOff' : 'eye'} size={20} />
+            {showTitles ? 'Hide titles' : 'Show titles'}
+          </button>
+          <button type="button" className="btn btn--secondary dash-library-btn" onClick={() => setEditing(true)}>
+            <Icon name="pencil" size={20} />
+            Edit songs
+          </button>
+          <button type="button" className="btn btn--secondary dash-library-btn" onClick={() => setOverlay('panel')}>
+            <Icon name="upload" size={20} />
+            Song library
+          </button>
+        </div>
       </div>
+      {editing && <SongListEditor onClose={() => setEditing(false)} />}
     </section>
   );
 }
@@ -288,8 +316,8 @@ function PickingCard() {
       </div>
       <p className="dash-helper">
         {state.selectionMode === 'random'
-          ? 'No song repeats until all 20 are played.'
-          : 'Tap an unplayed song in the list to play it next. No repeats until all 20 are played.'}
+          ? `No song repeats until all ${state.songs.length} are played.`
+          : `Tap an unplayed song in the list to play it next. No repeats until all ${state.songs.length} are played.`}
       </p>
       {confirmReset ? (
         <div className="dash-confirm" role="group" aria-label="Confirm reset">
@@ -335,7 +363,7 @@ function StartButton() {
   let sub = `Round ${nextRound} · Guess the Song`;
   if (state.players.length === 0) sub = 'Add at least 1 player to start';
   else if (unplayedSongs(state).length === 0) sub = 'All songs played · reset the collection';
-  else if (state.selectionMode === 'manual') sub = `Round ${nextRound} · Song ${manualPick(state)?.id}`;
+  else if (state.selectionMode === 'manual') sub = `Round ${nextRound} · Song ${songNumber(state, manualPick(state)?.id)}`;
 
   return (
     <button

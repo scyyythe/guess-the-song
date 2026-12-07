@@ -2,7 +2,7 @@ import { CloudButton } from '../cloud/CloudButton';
 import { useEffect, useId, useRef, useState, type DragEvent, type ReactNode } from 'react';
 import { useDispatch, useGame } from '../app/GameContext';
 import { useUi } from '../app/UiContext';
-import { currentSong, singer, titleRevealed, unplayedSongs, type Action } from '../app/reducer';
+import { currentSong, singer, songNumber, titleRevealed, unplayedSongs, type Action } from '../app/reducer';
 import { deleteAudio, forgetUrl, putAudio, readDuration } from '../app/audioStore';
 import { formatTime, parseLyricsInput, parseTime, toLrc } from '../app/format';
 import { SHORTCUTS } from '../app/shortcuts';
@@ -213,7 +213,7 @@ function NowPlaying() {
         <>
           <div className="host-now-title">{revealed ? song.title : 'Title hidden'}</div>
           <p className="host-note">
-            {revealed ? `Song ${song.id} · revealed` : 'Hidden from the room until you confirm'}
+            {revealed ? `Song ${songNumber(state, song.id)} · revealed` : 'Hidden from the room until you confirm'}
           </p>
           <div className="progress" style={{ fontSize: 17 }}>
             <span>{formatTime(elapsed)}</span>
@@ -255,7 +255,7 @@ function NowPlaying() {
             <option value="">Play a specific song next…</option>
             {pickable.map((s) => (
               <option key={s.id} value={s.id}>
-                {s.id} · {s.title}
+                {songNumber(state, s.id)} · {s.title}
               </option>
             ))}
           </select>
@@ -307,15 +307,33 @@ const isAudioFile = (f: File) => /\.(mp3|m4a|wav)$/i.test(f.name);
 
 function SongLibrary() {
   const state = useGame();
+  if (state.songs.length === 0) {
+    return (
+      <section className="host-card host-card--blue host-library" aria-labelledby="lib-title">
+        <div className="host-lib-col">
+          <h2 id="lib-title" className="host-card-title" style={{ color: 'var(--blue-light)' }}>
+            Song library
+          </h2>
+          <p className="host-note">No songs in the list. Add songs with Edit songs on the dashboard.</p>
+        </div>
+      </section>
+    );
+  }
+  return <SongLibraryForm />;
+}
+
+function SongLibraryForm() {
+  const state = useGame();
   const dispatch = useDispatch();
   const ids = { song: useId(), start: useId(), length: useId(), lyrics: useId(), file: useId(), lyricsFile: useId() };
   // Never open on the song in Stage 1: its title must stay hidden from the room.
   const [songId, setSongId] = useState(() => {
     const secret = state.phase === 'playing' && !titleRevealed(state) ? state.round?.songId : undefined;
     const choices = state.songs.filter((s) => s.id !== secret);
-    return (choices.find((s) => !s.audio) ?? choices[0]).id;
+    return (choices.find((s) => !s.audio) ?? choices[0] ?? state.songs[0]).id;
   });
-  const song = state.songs.find((s) => s.id === songId)!;
+  // A deleted song falls back to the first one.
+  const song = state.songs.find((s) => s.id === songId) ?? state.songs[0];
 
   const [file, setFile] = useState<File | null>(null);
   const [fileDuration, setFileDuration] = useState(0);
@@ -339,7 +357,7 @@ function SongLibrary() {
     setMessage(null);
     if (fileInput.current) fileInput.current.value = '';
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [songId]);
+  }, [song.id]);
 
   const takeFile = async (f: File | undefined) => {
     if (!f) return;
@@ -398,7 +416,7 @@ function SongLibrary() {
       setMessage(
         duration > 0 && lastTime > duration
           ? { tone: 'error', text: `Saved, but the lyrics run past the end of the track (${formatTime(duration)}). Is it the right file?` }
-          : { tone: 'ok', text: `Saved song ${song.id}${parsed.times ? ' with timed lyrics' : ''}.` },
+          : { tone: 'ok', text: `Saved song ${songNumber(state, song.id)}${parsed.times ? ' with timed lyrics' : ''}.` },
       );
     } catch {
       setMessage({ tone: 'error', text: 'Could not store the audio file in this browser. Is storage full?' });
@@ -412,7 +430,7 @@ function SongLibrary() {
     forgetUrl(song.audio.blobKey);
     await deleteAudio(song.audio.blobKey).catch(() => {});
     dispatch({ type: 'UPDATE_SONG', songId: song.id, patch: { audio: null } });
-    setMessage({ tone: 'ok', text: `Removed the audio from song ${song.id}.` });
+    setMessage({ tone: 'ok', text: `Removed the audio from song ${songNumber(state, song.id)}.` });
   };
 
   const parsedNow = parseLyricsInput(lyricsText);
@@ -443,10 +461,10 @@ function SongLibrary() {
         </h2>
         <div className="host-field">
           <label htmlFor={ids.song}>Song</label>
-          <select id={ids.song} className="host-select" value={songId} onChange={(e) => setSongId(e.target.value)}>
+          <select id={ids.song} className="host-select" value={song.id} onChange={(e) => setSongId(e.target.value)}>
             {state.songs.map((s) => (
               <option key={s.id} value={s.id}>
-                {s.id} · {s.title}
+                {songNumber(state, s.id)} · {s.title}
                 {s.audio ? '' : ' (no audio)'}
                 {s.lyrics.length ? (s.lyricTimes ? ' (timed lyrics)' : '') : ' (no lyrics)'}
               </option>
@@ -499,7 +517,7 @@ function SongLibrary() {
             <input id={ids.length} className="host-input" type="number" min={5} value={length} onChange={(e) => setLength(e.target.value)} />
           </div>
           {song.audio && !file && (
-            <button type="button" className="ghost host-remove" onClick={() => void removeAudio()} aria-label={`Remove audio from song ${song.id}`}>
+            <button type="button" className="ghost host-remove" onClick={() => void removeAudio()} aria-label={`Remove audio from song ${songNumber(state, song.id)}`}>
               <Icon name="trash" size={18} />
             </button>
           )}

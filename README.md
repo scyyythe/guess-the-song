@@ -29,6 +29,12 @@ Tests: `npm test`
 3. Files are stored in this browser (IndexedDB), so use the same browser on the
    same laptop at the party. The app ships with song titles only: no audio or lyrics.
 
+## Song list
+
+Song titles are hidden on the dashboard (the room sees it); press **Show titles** to see them yourself.
+**Edit songs** lets you rename a title, delete a song (with its audio) or add a new one. Upload audio and
+lyrics for new songs in the **Song library**.
+
 ## Cloud backup (optional, Supabase)
 
 The game always runs from the laptop's browser and works offline. Signing in adds a cloud copy:
