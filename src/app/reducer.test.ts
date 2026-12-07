@@ -1,17 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import { canDeleteSong, canStartGame, createInitialState, reducer, songNumber, validatePlayerName, validateSongTitle, type Action } from './reducer';
-import { loadState, saveState } from './persist';
+import { loadState, saveState, upgradeLegacyList } from './persist';
+import { DEFAULT_TITLES, LEGACY_DEFAULT_TITLES } from '../data/songs';
 import type { GameState } from './types';
 
 const run = (actions: Action[], start: GameState = createInitialState()) => actions.reduce(reducer, start);
 const add = (name: string, id = name): Action => ({ type: 'ADD_PLAYER', id, name });
 
 describe('song collection', () => {
-  it('ships the 20 titles in order with no lyrics or audio', () => {
+  it('ships the 21 titles in order with no lyrics or audio', () => {
     const s = createInitialState();
-    expect(s.songs).toHaveLength(20);
+    expect(s.songs).toHaveLength(21);
     expect(s.songs[0]).toMatchObject({ id: '01', title: 'I Want It That Way', clipLengthSec: 30 });
-    expect(s.songs[19]).toMatchObject({ id: '20', title: 'No One' });
+    expect(s.songs[13]).toMatchObject({ id: '14', title: 'Alone' });
+    expect(s.songs[19]).toMatchObject({ id: '20', title: 'No one' });
+    expect(s.songs[20]).toMatchObject({ id: '21', title: 'Bleeding Love' });
     expect(s.songs.every((x) => x.lyrics.length === 0 && !x.audio)).toBe(true);
   });
 });
@@ -19,9 +22,9 @@ describe('song collection', () => {
 describe('editing the song list', () => {
   it('adds a song at the end with default settings', () => {
     const s = run([{ type: 'ADD_SONG', id: 'x1', title: '  Dancing Queen  ' }]);
-    expect(s.songs).toHaveLength(21);
-    expect(s.songs[20]).toEqual({ id: 'x1', title: 'Dancing Queen', clipStartSec: 0, clipLengthSec: 30, lyrics: [] });
-    expect(songNumber(s, 'x1')).toBe('21');
+    expect(s.songs).toHaveLength(22);
+    expect(s.songs[21]).toEqual({ id: 'x1', title: 'Dancing Queen', clipStartSec: 0, clipLengthSec: 30, lyrics: [] });
+    expect(songNumber(s, 'x1')).toBe('22');
   });
 
   it('rejects empty, too long and duplicate titles (case-insensitive)', () => {
@@ -30,7 +33,7 @@ describe('editing the song list', () => {
     expect(validateSongTitle(s, 'x'.repeat(81))).toMatch(/80 characters/);
     expect(validateSongTitle(s, 'wonderwall')).toMatch(/already in the list/);
     expect(validateSongTitle(s, 'Wonderwall', '04')).toBeNull();
-    expect(run([{ type: 'ADD_SONG', id: 'x', title: 'WONDERWALL' }]).songs).toHaveLength(20);
+    expect(run([{ type: 'ADD_SONG', id: 'x', title: 'WONDERWALL' }]).songs).toHaveLength(21);
     expect(run([{ type: 'RENAME_SONG', songId: '01', title: 'Torn' }]).songs[0].title).toBe('I Want It That Way');
   });
 
@@ -46,7 +49,7 @@ describe('editing the song list', () => {
     let s = run([add('Bea'), { type: 'SELECT_MANUAL_SONG', songId: '02' }]);
     s = { ...s, playedSongIds: ['01'], history: ['01'] };
     s = run([{ type: 'DELETE_SONG', songId: '01' }, { type: 'DELETE_SONG', songId: '02' }], s);
-    expect(s.songs).toHaveLength(18);
+    expect(s.songs).toHaveLength(19);
     expect(s.playedSongIds).toEqual([]);
     expect(s.history).toEqual([]);
     expect(s.manualSongId).toBeUndefined();
@@ -57,7 +60,7 @@ describe('editing the song list', () => {
     const playing = run([add('Bea'), { type: 'SET_SELECTION_MODE', mode: 'manual' }, { type: 'START_GAME', rand: 0 }]);
     const id = playing.round!.songId;
     expect(canDeleteSong(playing, id)).toBe(false);
-    expect(run([{ type: 'DELETE_SONG', songId: id }], playing).songs).toHaveLength(20);
+    expect(run([{ type: 'DELETE_SONG', songId: id }], playing).songs).toHaveLength(21);
     const empty = run(createInitialState().songs.map((x) => ({ type: 'DELETE_SONG', songId: x.id }) as Action), run([add('Bea')]));
     expect(empty.songs).toHaveLength(0);
     expect(canStartGame(empty)).toBe(false);
@@ -95,10 +98,10 @@ describe('starting the game', () => {
 
   it('random mode picks from unplayed songs only', () => {
     const base = run([add('Bea')]);
-    const played = base.songs.slice(0, 19).map((x) => x.id);
+    const played = base.songs.slice(0, 20).map((x) => x.id);
     const s = reducer({ ...base, playedSongIds: played }, { type: 'START_GAME', rand: 0.99 });
     expect(s.phase).toBe('playing');
-    expect(s.round).toMatchObject({ songId: '20', stage: 'guessing', number: 20, pointsAwarded: 0 });
+    expect(s.round).toMatchObject({ songId: '21', stage: 'guessing', number: 21, pointsAwarded: 0 });
   });
 
   it('random mode uses rand to choose uniformly', () => {
@@ -146,10 +149,10 @@ describe('persistence', () => {
     saveState(s, storage);
     const loaded = loadState(storage);
     expect(loaded.players[0].name).toBe('Bea');
-    expect(loaded.songs).toHaveLength(20);
+    expect(loaded.songs).toHaveLength(21);
     expect(loaded.songs[0]).toMatchObject({ id: '01', title: 'Changed', lyrics: ['line'] });
     expect(loaded.songs.some((x) => x.id === '02')).toBe(false);
-    expect(loaded.songs[19]).toMatchObject({ id: 'new1', title: 'Brand New', clipLengthSec: 30, lyrics: [] });
+    expect(loaded.songs[20]).toMatchObject({ id: 'new1', title: 'Brand New', clipLengthSec: 30, lyrics: [] });
   });
 
   it('drops played/history entries and rounds for songs that no longer exist', () => {
@@ -160,6 +163,27 @@ describe('persistence', () => {
     expect(loaded.playedSongIds).toEqual(['03']);
     expect(loaded.history).toEqual(['03']);
     expect(loaded.manualSongId).toBeUndefined();
+  });
+
+  it('moves an unedited first-version list to the new default list, keeping uploads', () => {
+    const legacy = LEGACY_DEFAULT_TITLES.map((title, i) => ({
+      id: String(i + 1).padStart(2, '0'), title, clipStartSec: 0, clipLengthSec: 30, lyrics: i === 0 ? ['mine'] : [],
+    }));
+    const mem = new Map([['gtss.state.v1', JSON.stringify({ ...createInitialState(), songs: legacy, playedSongIds: ['03'] })]]);
+    const loaded = loadState({ getItem: (k: string) => mem.get(k) ?? null });
+    expect(loaded.songs.map((x) => x.title)).toEqual([...DEFAULT_TITLES]);
+    expect(loaded.songs[0].lyrics).toEqual(['mine']);
+    expect(loaded.songs[20].id).toBe('21');
+    expect(loaded.playedSongIds).toEqual(['03']);
+  });
+
+  it('keeps a song with uploads under its old title, and leaves edited lists alone', () => {
+    const legacy = LEGACY_DEFAULT_TITLES.map((title, i) => ({
+      id: String(i + 1).padStart(2, '0'), title, clipStartSec: 0, clipLengthSec: 30, lyrics: i === 13 ? ['x'] : [],
+    }));
+    expect(upgradeLegacyList(legacy)[13].title).toBe('Somebody That I Used to Know');
+    const edited = legacy.map((x, i) => (i === 1 ? { ...x, title: 'My Song' } : x));
+    expect(upgradeLegacyList(edited)).toBe(edited);
   });
 
   it('falls back to a fresh game on corrupt data', () => {

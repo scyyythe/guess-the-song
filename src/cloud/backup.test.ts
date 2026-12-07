@@ -39,7 +39,7 @@ describe('cloud backup helpers', () => {
     const fresh = createInitialState();
     const restored = normalizeState({ ...fresh, songs: [{ ...fresh.songs[0], title: 'Changed' }] });
     expect(restored.songs).toEqual([{ ...fresh.songs[0], title: 'Changed' }]);
-    expect(normalizeState({ ...fresh, songs: undefined }).songs).toHaveLength(20);
+    expect(normalizeState({ ...fresh, songs: undefined }).songs).toHaveLength(21);
     expect(normalizeState(null)).toEqual(fresh);
   });
 });

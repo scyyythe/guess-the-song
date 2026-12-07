@@ -35,6 +35,11 @@ Song titles are hidden on the dashboard (the room sees it); press **Show titles*
 **Edit songs** lets you rename a title, delete a song (with its audio) or add a new one. Upload audio and
 lyrics for new songs in the **Song library**.
 
+To add many songs' audio at once, open **Edit songs → Import audio files** and pick all the files
+(MP3, M4A or WAV). Each file is matched to a song by its name, for example
+`Heart - Alone (Karaoke Version).mp3` → Alone. Check the matches, change any that are wrong (or add a file
+as a new song), then press **Import**. Afterwards set each song's clip start in the Song library.
+
 ## Cloud backup (optional, Supabase)
 
 The game always runs from the laptop's browser and works offline. Signing in adds a cloud copy:

@@ -1,5 +1,5 @@
 import type { GameState, Round, Song } from './types';
-import { DEFAULT_CLIP_LENGTH_SEC } from '../data/songs';
+import { DEFAULT_CLIP_LENGTH_SEC, DEFAULT_TITLES, defaultSongId, LEGACY_DEFAULT_TITLES } from '../data/songs';
 import { createInitialState } from './reducer';
 
 const KEY = 'gtss.state.v1';
@@ -40,7 +40,7 @@ export function normalizeState(saved: Partial<GameState> | null | undefined): Ga
   const fresh = createInitialState();
   if (!saved || typeof saved !== 'object') return fresh;
   try {
-    const songs = normalizeSongs(saved.songs, fresh.songs);
+    const songs = upgradeLegacyList(normalizeSongs(saved.songs, fresh.songs));
     const ids = new Set(songs.map((s) => s.id));
     const known = (list: unknown) => (Array.isArray(list) ? list.filter((id): id is string => ids.has(id)) : []);
     let round = normalizeRound(saved.round);
@@ -59,6 +59,29 @@ export function normalizeState(saved: Partial<GameState> | null | undefined): Ga
   } catch {
     return fresh;
   }
+}
+
+/**
+ * A list the host never edited (still the first 20-song default) moves to the current default list:
+ * titles change only on songs with no audio or lyrics yet (uploads always stay with their song),
+ * and songs new to the default list are added at the end.
+ */
+export function upgradeLegacyList(songs: Song[]): Song[] {
+  const untouched =
+    songs.length === LEGACY_DEFAULT_TITLES.length &&
+    songs.every((s, i) => s.id === defaultSongId(i) && s.title === LEGACY_DEFAULT_TITLES[i]);
+  if (!untouched) return songs;
+  const upgraded = songs.map((s, i) => {
+    const next = DEFAULT_TITLES[i];
+    const empty = !s.audio && s.lyrics.length === 0;
+    return next && (empty || next.toLowerCase() === s.title.toLowerCase()) ? { ...s, title: next } : s;
+  });
+  const titles = new Set(upgraded.map((s) => s.title.toLowerCase()));
+  DEFAULT_TITLES.slice(songs.length).forEach((title, k) => {
+    if (titles.has(title.toLowerCase())) return;
+    upgraded.push({ id: defaultSongId(songs.length + k), title, clipStartSec: 0, clipLengthSec: DEFAULT_CLIP_LENGTH_SEC, lyrics: [] });
+  });
+  return upgraded;
 }
 
 /** The host's own song list (titles they added, renamed or deleted), with defaults filled in. */

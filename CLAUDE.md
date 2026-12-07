@@ -23,7 +23,7 @@ A party game for a real-life gathering. Angel is the **only host** and runs ever
 1. **Guess the Song.** A short audio clip plays with no title and no lyrics shown. Players shout their guesses. The host controls the music, picks the player who guessed correctly and confirms. The song title and its lyrics are then revealed.
 2. **Sing the Song.** The player who guessed correctly sings. The lyrics are shown at first so they can follow along; with a timed lyrics file the current line follows the music. The host progressively hides lyrics (line by line, or everything that's left) and can stop the background music at any moment. The player carries on from memory. The host judges and awards points.
 
-The game runs for one round per song in the collection (20 by default). The scoreboard shows the leader throughout and the **winner** (or co-winners) at the end.
+The game runs for one round per song in the collection (21 by default). The scoreboard shows the leader throughout and the **winner** (or co-winners) at the end.
 
 ---
 
@@ -90,13 +90,13 @@ Rules:
 
 ### 4.1 Song collection
 
-Default collection of 20 songs (titles only, in this order, from `src/data/songs.ts`). The host can then add, rename and delete songs (see below):
+Default collection of 21 songs (titles only, in this order, from `src/data/songs.ts`; the host's own list, given on 2026-12-07). The host can then add, rename and delete songs (see below):
 
 | # | Title |
 |---|---|
 | 01 | I Want It That Way |
 | 02 | Tearin' Up My Heart |
-| 03 | Boulevard of Broken Dreams |
+| 03 | Boulevard Of Broken Dreams |
 | 04 | Wonderwall |
 | 05 | Harana |
 | 06 | 214 |
@@ -107,13 +107,14 @@ Default collection of 20 songs (titles only, in this order, from `src/data/songs
 | 11 | Pasilyo |
 | 12 | Ikaw Lang |
 | 13 | Blinding Lights |
-| 14 | Somebody That I Used to Know |
+| 14 | Alone |
 | 15 | Sweet Caroline |
 | 16 | Sugar |
 | 17 | Torn |
 | 18 | Kung Siya Man |
 | 19 | Total Eclipse of the Heart |
-| 20 | No One |
+| 20 | No one |
+| 21 | Bleeding Love |
 
 Requirements:
 - **Editing the list** (dashboard → **Edit songs** dialog):
@@ -123,6 +124,13 @@ Requirements:
   - Titles must be non-empty, at most 80 characters and unique (case-insensitive). The list holds up to 100 songs.
   - The song on stage during a game can't be deleted. With no songs, the game can't start.
   - Songs keep a stable internal `id`; the number the room sees ("01", "02", …) is the song's position in the list, so numbers close up after a delete.
+- **Upgrading an old list:** a saved list that is still exactly the first 20-song default (Boulevard of…, Somebody That I Used to Know, No One) moves to the current default on load: titles change only on songs with no audio or lyrics, and Bleeding Love is added as song 21. Edited lists are never changed.
+- **Import audio files** (button in the Edit songs dialog): the host picks many MP3/M4A/WAV files at once. Each file is matched to a song by its name (`src/app/importMatch.ts`):
+  - Bracketed notes like "(Karaoke Version)" are dropped, and either side of "Artist - Title" can be the title.
+  - The best match must score at least 0.8 (exact match, small spelling differences such as "CHICKSILOG" → Chiksilog, or a longer title inside the name).
+  - Each song gets at most one file.
+  - A review list shows each file with its song: the host can change it, choose "Add as a new song" (with a suggested title) or "Skip". Two files on one song, or a bad new title, block the import.
+  - Importing stores each file in IndexedDB, reads its duration, replaces any older audio on that song, and creates the new songs. Clip starts stay at 0:00 until the host sets them in the Song library.
 - **Titles are hidden on the dashboard by default**, because the room sees that screen. Each row shows its number, a masked bar and the readiness dots. **Show titles** / **Hide titles** toggles them for the host; they are hidden again after every reload.
 - **Selection modes:** Random (default) or Manual.
   - Random picks uniformly from unplayed songs.
@@ -406,9 +414,9 @@ src/
   audio/      AudioController
   cloud/      Supabase client + backup helpers, CloudContext (sync), CloudButton (dialog), tests
   screens/    MainDashboard, GuessSong, SingChallenge, HostPanel, Scoreboard
-  components/ Stage, ScreenHeader, ExitGame, SongListEditor, MusicDock, MusicPill, LyricsKaraoke, Waveform,
+  components/ Stage, ScreenHeader, ExitGame, SongListEditor, ImportAudio, MusicDock, MusicPill, LyricsKaraoke, Waveform,
               WaveStrip, PlayerAvatar, Icon
-  data/songs.ts   the 20 default titles (no lyrics), the starting list
+  data/songs.ts   the 21 default titles (no lyrics), the starting list, and the first 20-song list for upgrades
   styles/     tokens.css (colors, fonts, glows), screens.css (shared pieces)
 ```
 
@@ -419,6 +427,7 @@ src/
 - [x] Host can add and remove players before starting. Start is disabled with fewer than 1 player.
 - [x] All songs are listed with titles hidden until the host shows them. Audio and lyrics indicators reflect the uploads.
 - [x] The host can add, rename and delete songs; edits persist across a reload.
+- [x] Importing many audio files at once matches them to the right songs by file name.
 - [x] Audio upload + clip start/length + lyrics (plain or timed) persist across a page reload, offline.
 - [x] Random mode never repeats a song until all 20 are played. Reset collection clears this.
 - [x] Manual mode only offers unplayed songs.

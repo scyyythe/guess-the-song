@@ -4,6 +4,7 @@ import { deleteAudio, forgetUrl } from '../app/audioStore';
 import { canDeleteSong, MAX_SONG_TITLE_LENGTH, MAX_SONGS, songNumber, validateSongTitle } from '../app/reducer';
 import type { Song } from '../app/types';
 import { Icon } from './Icon';
+import { AUDIO_ACCEPT, ImportAudio } from './ImportAudio';
 import './SongListEditor.css';
 
 const newSongId = () => `song-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
@@ -17,6 +18,8 @@ export function SongListEditor({ onClose }: { onClose: () => void }) {
   const [addError, setAddError] = useState<string>();
   const [notice, setNotice] = useState<string>();
   const listEnd = useRef<HTMLDivElement>(null);
+  const importId = useId();
+  const [importing, setImporting] = useState<File[] | null>(null);
   const full = state.songs.length >= MAX_SONGS;
 
   // Esc closes the dialog wherever focus is (the dialog also blocks the game's shortcuts).
@@ -48,17 +51,54 @@ export function SongListEditor({ onClose }: { onClose: () => void }) {
         <div className="songs-head">
           <div>
             <h2 id="songs-edit-title" className="songs-title">
-              Edit song list
+              {importing ? 'Import audio files' : 'Edit song list'}
             </h2>
-            <p className="songs-sub">
-              {state.songs.length} song{state.songs.length === 1 ? '' : 's'} · Rename a title, delete a song, or add a new one at the end.
-            </p>
+            {!importing && (
+              <p className="songs-sub">
+                {state.songs.length} song{state.songs.length === 1 ? '' : 's'} · Rename a title, delete a song, add a new one, or import many audio files at once.
+              </p>
+            )}
           </div>
-          <button type="button" className="ghost songs-close" onClick={onClose}>
-            <Icon name="close" size={18} />
-            Done
-          </button>
+          <div className="songs-head-actions">
+            {!importing && (
+              <label htmlFor={importId} className="btn btn--secondary songs-import-btn">
+                <Icon name="upload" size={20} />
+                Import audio files
+                <input
+                  id={importId}
+                  type="file"
+                  multiple
+                  accept={AUDIO_ACCEPT}
+                  className="visually-hidden"
+                  onChange={(e) => {
+                    const picked = Array.from(e.target.files ?? []);
+                    e.target.value = '';
+                    if (picked.length) {
+                      setNotice(undefined);
+                      setImporting(picked);
+                    }
+                  }}
+                />
+              </label>
+            )}
+            <button type="button" className="ghost songs-close" onClick={onClose}>
+              <Icon name="close" size={18} />
+              Done
+            </button>
+          </div>
         </div>
+
+        {importing ? (
+          <ImportAudio
+            files={importing}
+            onCancel={() => setImporting(null)}
+            onDone={(summary) => {
+              setImporting(null);
+              setNotice(summary);
+            }}
+          />
+        ) : (
+          <>
 
         <ol className="songs-list" aria-label="Songs">
           {state.songs.map((song) => (
@@ -111,6 +151,8 @@ export function SongListEditor({ onClose }: { onClose: () => void }) {
             </p>
           )}
         </form>
+          </>
+        )}
       </div>
     </div>
   );

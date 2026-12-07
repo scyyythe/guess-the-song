@@ -53,9 +53,9 @@ describe('music controls', () => {
   });
 
   it('random song never picks the current or a played song', () => {
-    const base = { ...started(), playedSongIds: Array.from({ length: 18 }, (_, i) => String(i + 2).padStart(2, '0')) };
-    // unplayed: 01 (current) and 20
-    for (const rand of [0, 0.5, 0.99]) expect(reducer(base, { type: 'RANDOM_SONG', rand }).round!.songId).toBe('20');
+    const base = { ...started(), playedSongIds: Array.from({ length: 19 }, (_, i) => String(i + 2).padStart(2, '0')) };
+    // unplayed: 01 (current) and 21
+    for (const rand of [0, 0.5, 0.99]) expect(reducer(base, { type: 'RANDOM_SONG', rand }).round!.songId).toBe('21');
   });
 
   it('previous song goes back to the last revealed song', () => {

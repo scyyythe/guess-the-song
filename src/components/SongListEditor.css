@@ -57,3 +57,28 @@
 .songs-add-btn { min-height: 56px; padding: 0 22px; font-size: 18px; }
 .songs-error { margin: 0; font-size: 15px; font-weight: 600; color: var(--pink-lighter); }
 .songs-notice { margin: 0; font-size: 16px; color: var(--green-light, #86efac); }
+
+.songs-head-actions { display: flex; gap: 10px; align-items: center; flex: none; }
+.songs-import-btn {
+  height: 48px; padding: 0 16px; font-size: 17px; cursor: pointer;
+  color: var(--blue-lighter); border-color: rgba(56, 189, 248, 0.55);
+}
+.songs-import-btn:focus-within { outline: 3px solid var(--blue); outline-offset: 2px; }
+
+.import { display: flex; flex-direction: column; gap: 12px; min-height: 0; flex: 1; }
+.import-list { max-height: 560px; }
+.import-row {
+  display: grid; grid-template-columns: minmax(0, 1fr) 340px; align-items: center; gap: 8px 12px;
+  padding: 10px 12px; border-radius: 14px;
+  background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(56, 189, 248, 0.2);
+}
+.import-row.has-error { border-color: var(--pink); }
+.import-row.is-skipped { opacity: 0.55; }
+.import-file { display: flex; align-items: center; gap: 10px; min-width: 0; font-size: 16px; color: var(--text-soft); }
+.import-file > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.import-file svg { flex: none; color: var(--blue-light); }
+.import-select { height: 44px; font-size: 16px; }
+.import-title { grid-column: 2; height: 44px; font-size: 16px; }
+.import-problem { grid-column: 1 / -1; }
+.import-actions { display: flex; align-items: center; justify-content: flex-end; gap: 12px; }
+.import-actions > p { margin-right: auto; }
