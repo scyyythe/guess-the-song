@@ -1,28 +1,29 @@
 # CLAUDE.md — Guess the Song and Sing It
 
-Project specification for a single-host party game web app. Read this whole file before writing code.
+Project specification for a single-host party game web app. It describes the game **as built**; keep it in step with the code when behavior changes. Read this whole file before writing code.
 
 ---
 
 ## 0. Status and ground rules
 
-- **Current phase: design review.** The visual design is the canvas "Guess the Song and Sing It — Design Review" (https://claude.ai/artifact/5oDT7QTegiDNgkKPe4bqv6). **Do not start coding until the host (Angel) approves the design.** Once it's approved, build exactly what this file describes.
-- **Scope is one game only:** *Guess the Song and Sing It*, played as two consecutive stages each round. Don't build other games, mini-games, modules, accounts, lobbies or anything that isn't required by this file.
-- **Lyrics and copyright:** never bundle, hard-code, scrape or generate song lyrics. Lyrics only come from what the host pastes or uploads for each song (authorized lyrics). Audio also comes only from files the host uploads. The app ships with song *titles* only.
+- **Current phase: built and in use.** The design (canvas "Guess the Song and Sing It — Design Review", https://claude.ai/artifact/5oDT7QTegiDNgkKPe4bqv6) was approved by the host (Angel), and the full game is on `main`. New work is changes and additions the host asks for.
+- **Scope is one game only:** *Guess the Song and Sing It*, played as two consecutive stages each round. Don't build other games, mini-games, modules, lobbies or anything the host hasn't asked for. The only sign-in is the host's optional cloud backup (section 4.6); players never have accounts.
+- **Lyrics and copyright:** never bundle, hard-code, scrape or generate song lyrics. Lyrics only come from what the host pastes or uploads for each song (authorized lyrics, plain or timed `.lrc`). Audio also comes only from files the host uploads. The app ships with song *titles* only. Test fixtures use made-up lines ("Timed line one").
 - When this spec and the design canvas disagree, this spec wins on behavior and the canvas wins on visual styling. Raise any real conflict with the host and don't guess.
+- Git: push to `main` only when the host asks for it.
 
 ---
 
 ## 1. Product overview
 
-A party game for a real-life gathering. Angel is the **only host** and runs everything from one laptop connected to a TV or projector. Other people are **players**: they don't have accounts, devices or logins. They take part by shouting answers and singing.
+A party game for a real-life gathering. Angel is the **only host** and runs everything from one laptop connected to a TV or projector. Other people are **players** (often groups, e.g. "Group 1"): they don't have accounts, devices or logins. They take part by shouting answers and singing.
 
 ### One round = two consecutive stages
 
 1. **Guess the Song.** A short audio clip plays with no title and no lyrics shown. Players shout their guesses. The host controls the music, picks the player who guessed correctly and confirms. The song title and its lyrics are then revealed.
-2. **Sing the Song.** The player who guessed correctly sings. The lyrics are shown at first so they can follow along. The host progressively hides lyrics (line by line, or everything that's left) and can stop the background music at any moment. The player carries on from memory. The host judges and awards points.
+2. **Sing the Song.** The player who guessed correctly sings. The lyrics are shown at first so they can follow along; with a timed lyrics file the current line follows the music. The host progressively hides lyrics (line by line, or everything that's left) and can stop the background music at any moment. The player carries on from memory. The host judges and awards points.
 
-The game runs for up to 20 rounds (one per song in the collection). The scoreboard shows the leader throughout and the **winner** at the end.
+The game runs for up to 20 rounds (one per song in the collection). The scoreboard shows the leader throughout and the **winner** (or co-winners) at the end.
 
 ---
 
@@ -30,48 +31,58 @@ The game runs for up to 20 rounds (one per song in the collection). The scoreboa
 
 | Role | Description |
 |---|---|
-| Host | The only operator. Registers players, controls music, lyrics and game flow, judges and awards points. |
+| Host | The only operator. Registers players, controls music, lyrics and game flow, judges and awards points. Optionally signs in to back the game up to the cloud. |
 | Players | Registered by name only. No devices and no interaction with the app. |
 | Audience / room | Watches the TV. Sees the same screen the host works on. |
 
-- **Display:** a laptop mirrored to a TV or projector, so **16:9**. The design frames are **1600×900**. The UI must scale cleanly to 1920×1080 and 1366×768 and read well from across a room.
-- **Single screen:** the room sees the "stage". The host works the controls from a bottom control dock on each stage screen, and can open a full **Host control panel** for everything else.
-- **Must work offline at the party** once it's loaded (no dependence on network for audio, lyrics or state).
+- **Display:** a laptop mirrored to a TV or projector, so **16:9**. Screens are laid out on a fixed **1600×900** stage that is scaled (CSS transform) to fit the window, so it works from 1366×768 to 1920×1080 and reads well from across a room.
+- **Single screen:** the room sees the "stage". The host works the controls from a bottom control dock on each stage screen, the keyboard shortcuts (section 4.5), and a full **Host control panel** overlay for everything else.
+- **Works offline at the party** once loaded: audio, lyrics, fonts and state are all local. The cloud backup is optional and only syncs when there is internet.
 
 ---
 
 ## 3. Game flow (state machine)
+
+The screen is derived from `phase` + `round.stage`; there is no URL routing.
 
 ```
 SETUP (Main dashboard)
   └─ host registers players, checks songs/uploads, picks Random or Manual
   └─ START GAME ───────────────────────────────┐
                                                ▼
-ROUND n — STAGE 1: GUESSING
-  - song selected (random or manual), title hidden
+ROUND n — STAGE 1: GUESSING            (screen: GuessSong)
+  - song selected (random, or the host's manual pick), title hidden
   - host: Play / Pause / Resume / Stop / Replay / Next / Previous / Random
+  - the clip stops by itself after its clip length
   - host selects the player who guessed correctly → CONFIRM CORRECT ANSWER
-  - (alternate: "Nobody got it · Reveal title" → reveal title, no singer, go to round end)
+  - (alternate: "Nobody got it · Reveal title" → song marked played, no singer, round end)
                                                ▼
-ROUND n — REVEAL
-  - show song title + lyrics
+ROUND n — REVEAL                        (screen: SingChallenge, stage "revealed")
+  - show song title + lyrics; music pauses if it was playing
   - host: START SINGING
                                                ▼
-ROUND n — STAGE 2: SINGING
-  - lyrics shown; host hides line by line / hides remaining / hides all / reveals
-  - host can stop background music at any time
-  - host awards points (preset or custom) → AWARD POINTS
+ROUND n — STAGE 2: SINGING              (screen: SingChallenge, stage "singing")
+  - music restarts from the clip start (if the song has audio) and plays through
+  - lyrics shown; timed lyrics advance with the music; host hides / reveals lines
+  - host can stop and resume the background music at any time
+  - host awards points → AWARD POINTS (ends the round)
                                                ▼
-ROUND END → Scoreboard available
-  - NEXT ROUND → Stage 1 with next song
-  - RESTART ROUND → reset this round's stage state, same song, no points kept from this round
-  - END GAME (or all 20 songs played) → WINNER screen
+ROUND END                               (screen: Scoreboard)
+  - NEXT ROUND → Stage 1 with the next song
+  - RESTART ROUND → same song from Stage 1, this round's results reverted
+  - END GAME (or no unplayed songs left) → WINNER screen (phase "finished")
+
+From any in-game screen: EXIT GAME (after a confirmation) → back to SETUP.
 ```
 
 Rules:
+- A song is marked **played when its title is revealed** (confirm or "Nobody got it"). Skipping a song in Stage 1 with Next/Random doesn't use it up.
 - A song **must not repeat** until all 20 have been played, unless the host uses **Reset collection**.
-- **Restart round** replays the same song from Stage 1. Points awarded in that round are reverted.
-- Manual point adjustments (+/−) on the scoreboard are allowed at any time.
+- **Restart round** replays the same song from Stage 1: the song is unmarked, and the singer's points, "guessed" and "sung" counts from this round are reverted.
+- **Previous song** goes back to the last revealed song (unmarking it) and replays it from Stage 1; points already won on it are kept.
+- **Exit game** returns to the dashboard: players and the song library are kept; scores, stats, played songs and history are cleared.
+- **New game** (on the winner screen) clears players and scores but keeps the song library.
+- Manual score adjustments (+/−, never below 0) on the scoreboard are allowed at any time during or after a game.
 
 ---
 
@@ -79,7 +90,7 @@ Rules:
 
 ### 4.1 Song collection
 
-Default collection of 20 songs (titles only, in this order):
+Default collection of 20 songs (titles only, in this order; titles are fixed and always come from `src/data/songs.ts`):
 
 | # | Title |
 |---|---|
@@ -105,30 +116,37 @@ Default collection of 20 songs (titles only, in this order):
 | 20 | No One |
 
 Requirements:
-- **Selection modes:** Random (default) or Manual. Manual lets the host pick any **unplayed** song from the list. Random picks uniformly from unplayed songs.
-- **No repeats:** track played songs. Played songs can't be picked again until reset. Show "X of 20 played".
-- **Reset collection:** clears the played list (confirm first).
-- **Per-song uploads (song library):**
-  - **Audio file:** MP3, M4A or WAV. Stored locally so it works offline.
-  - **Clip start time:** set after upload (where in the track the guessing clip starts). The default clip length is **30 seconds** (the design shows a "0:30 clip").
-  - **Authorized lyrics:** pasted text, **one lyric line per row**. Blank rows are ignored (or treated as stanza breaks, which is an open question).
+- **Selection modes:** Random (default) or Manual.
+  - Random picks uniformly from unplayed songs.
+  - Manual: on the dashboard the host picks the first song from the unplayed songs; after that, Next / Next round take the next unplayed song in list order. The host can also jump to any unplayed song from the Host control panel ("Play a specific song next…").
+- **No repeats:** played songs can't be picked again until reset. The dashboard shows "X of 20 played".
+- **Reset collection:** clears the played list (after a confirmation).
+- **Per-song settings (Song library, in the Host control panel):**
+  - **Audio file:** MP3, M4A or WAV (drop or browse). Stored in IndexedDB so it works offline; its duration is read on upload.
+  - **Clip start** (m:ss) and **clip length** (seconds, default **30**) per song.
+  - **Authorized lyrics:** pasted text, one lyric line per row (blank rows are ignored), or an attached **lyrics file** (`.lrc` or `.txt`) via **Attach lyrics file**.
+    - Text is treated as **timed (LRC)** when it has at least as many `[mm:ss.xx]` rows as plain rows. Tag rows like `[ar:…]` and stamps with no text are skipped; a row with several stamps repeats the line; `[offset:±ms]` is honored (positive = earlier).
+    - The library shows whether a song's lyrics are timed ("Timed · N lines follow the music") or plain ("N lines · you move the line"). Timed lyrics are shown back in the textarea as LRC.
+    - Saving warns when timed lyrics run past the end of the uploaded track.
+  - **Save song** stores audio, clip settings and lyrics together.
+  - The library never preselects the song currently hidden in Stage 1, so its title can't leak to the room.
 - **Readiness indicators:** each song shows an Audio dot (blue) and a Lyrics dot (pink). Filled and glowing means uploaded; a hollow ring means missing.
-- A song with no audio can't be played. Warn the host if it's selected. A song with no lyrics can still be played, but the lyrics area shows an empty state.
+- A song with no audio can't be played; the host is warned. A song with no lyrics can still be played, but the lyrics area shows an empty state.
 
 ### 4.2 Players and scoring
 
-- The host registers all players **before starting**: type a name, then **Add**. Each player can be removed (✕). Names must be unique (case-insensitive) and non-empty.
+- The host registers players **before starting**: type a name, then **Add** (or Enter). Each player can be removed (✕). Names must be unique (case-insensitive), non-empty and at most 24 characters. Players can't be added once the game has started.
 - Players get an initial-letter avatar in a rotating neon color (purple, blue, pink).
-- Scores start at 0.
-- **Award points** after singing: preset buttons **+1, +3, +5, +10**, or a **custom** number input. Then "Award +N to {Player}".
-- **Manual adjustment:** each scoreboard row has − and + buttons (1 point each).
-- **Leader:** the highest-scoring player is highlighted (gold border, crown) as **Top scorer** during the game.
-- **Winner:** at game end, show "And the winner is…" with a **WINNER** badge, the player's name, total points and stats (songs guessed, songs sung).
-- **Ties (open question):** proposed behavior is to show co-winners side by side.
+- Scores start at 0. Start is disabled with fewer than 1 player.
+- **Award points** after singing: a **+1** preset button, or a **Custom points** number input (1–100). Then "Award +N to {Player}". Awarding adds the points, counts a song "sung" for the singer and ends the round.
+- **Manual adjustment:** each scoreboard row has − and + buttons (1 point each; never below 0).
+- **Leader:** the highest-scoring player is highlighted (gold border, crown) as **Top scorer** during the game. No leader is shown while every score is 0.
+- **Winner:** at game end, show "And the winner is…" with a **WINNER** badge, the player's name, total points and stats (songs guessed, songs sung). **Ties:** co-winners are shown side by side.
+- Point labels use "1 point" / "N points".
 
 ### 4.3 Host controls (complete list)
 
-All controls must be reachable from the host UI. Stage screens show the relevant subset in the bottom dock, and the **Host control panel** shows all of them.
+All controls are reachable from the host UI. Stage screens show the relevant subset in the bottom dock, and the **Host control panel** shows all of them.
 
 **Music**
 | Control | Behavior |
@@ -138,8 +156,8 @@ All controls must be reachable from the host UI. Stage screens show the relevant
 | Resume | Continue from the paused position. |
 | Stop | Stop and reset the position to the clip start. |
 | Replay | Restart the clip from the clip start and play. |
-| Next Song | Move to the next unplayed song (in Manual mode, the next in list order) and reset the round to Stage 1. |
-| Previous Song | Go back to the previously played song. |
+| Next Song | Move to another unplayed song (Manual mode: the next in list order) and reset the round to Stage 1. |
+| Previous Song | Go back to the previously revealed song (see section 3). |
 | Random Song | Pick a random unplayed song. |
 
 **Lyrics** (Stage 2)
@@ -150,69 +168,114 @@ All controls must be reachable from the host UI. Stage screens show the relevant
 | Reveal All | Un-hide every line and show the panel. |
 | Hide Next Line | Hide the first still-visible line after the current line. |
 | Hide Remaining Lyrics | Hide every line after the current line. |
+| Next line / Previous line | Move the current line by hand (also works with timed lyrics). |
 
 **Game**
 | Control | Behavior |
 |---|---|
 | Select Player | Choose the player who guessed correctly (single select). |
-| Confirm Correct Answer | Lock the singer, reveal title + lyrics, end Stage 1. |
+| Confirm Correct Answer | Lock the singer, count a "guessed" for them, reveal title + lyrics, end Stage 1. |
+| Nobody got it | Reveal the title with no singer and end the round. |
 | Start Singing | Enter Stage 2. |
-| Award Points | Add the chosen points to the singer. |
+| Award Points | Add the chosen points to the singer and end the round. |
 | Next Round | Go to the next song's Stage 1. |
-| Restart Round | Reset the current round to Stage 1 (same song; revert this round's points). |
+| Restart Round | Reset the current round to Stage 1 (same song; revert this round's results). |
 
-Also present in the design: **Reset collection**, **Nobody got it · Reveal title**, **End game & show winner**, **View scoreboard**, **Back to stage**, **All controls**.
+Also present: **Reset collection**, **End game & show winner**, **View scoreboard**, **Back to stage**, **All controls**, **Exit game** (every in-game header, with a "Keep playing" / "Exit to dashboard" confirmation), **New game** (winner screen) and **Cloud backup** (section 4.6).
 
 ### 4.4 Lyrics display (karaoke)
 
 - Lines are numbered (01, 02, …) and shown in a large, readable karaoke style.
 - **Current line:** bigger (≈40px at 1600w), white, with a pink fill sweeping left to right to show progress, plus a soft pink glow.
-- **Upcoming lines:** ≈30px, light lavender (#E9D5FF).
-- **Past lines:** ≈30px, muted (#8E82B8).
+  - With **timed lyrics**, the sweep lasts as long as the line is sung, and pauses when the music isn't playing.
+  - With plain lyrics, the sweep uses a default pace (about 6 seconds).
+- **Upcoming lines:** ≈30px, light lavender (#E9D5FF). **Past lines:** ≈30px, muted (#8E82B8).
 - **Hidden lines:** replaced by three rounded placeholder bars plus the word "hidden", so the singer sees that a line exists but not its words.
-- The current line advances manually (open question: host-driven "next line" vs. time-synced; manual is the default since uploaded lyrics have no timings).
-- A status pill shows **Music playing** (green dot) or **Music stopped · sing from memory!** (amber).
+- **Current-line advance:**
+  - Plain lyrics: the host moves the line (arrow keys, dock arrows, panel buttons).
+  - Timed lyrics: while singing and the music plays, the current line follows the music automatically. When the music stops, the line stays where it is. The host can still move it by hand. A note under the panel says "Lyrics follow the music while it plays".
+- A status pill shows **Music playing** (green dot) or **Music stopped · sing from memory!** (amber). It appears only in the singing stage.
+
+### 4.5 Keyboard shortcuts (host)
+
+Ignored while typing in a field and while a dialog that blocks shortcuts (Exit game, Cloud backup) is open. The list is in the Host control panel and the README.
+
+| Key | Action |
+|---|---|
+| Space | Play / pause the music |
+| 1–9 | Select the player who guessed |
+| C | Confirm correct answer |
+| G | Start singing |
+| ↓ / → | Next lyric line |
+| ↑ / ← | Previous lyric line |
+| H | Hide next line |
+| Shift + H | Hide remaining lyrics |
+| L | Show / hide lyrics |
+| A | Reveal all lyrics |
+| S | Scoreboard |
+| K | All controls (Host control panel) |
+| Esc | Close the overlay / back to stage |
+
+### 4.6 Cloud backup (optional, Supabase)
+
+- The game always runs from the laptop's browser (localStorage + IndexedDB). Cloud backup is an extra copy.
+- **Cloud backup** button: in the dashboard header and in the Host control panel's Now playing card. Its status reads Cloud backup (signed out), Checking…, Choose backup, Backing up…, Backed up, Offline, Backup failed, or "Copying N songs…".
+- **Sign-in:** the host enters an email and gets a **magic link** (PKCE flow); the link must be opened on the same laptop. Players never sign in.
+- **What is backed up:** the whole `GameState` (players, scores, round, played songs, history, per-song clip settings and lyrics with timings), with playback status left out (music is stored as stopped). Audio files go to Supabase Storage.
+- **Sync:**
+  - About 2 seconds after any change, the state is upserted. Audio not yet in the cloud is uploaded, and cloud audio no longer used by any song is deleted.
+  - Changes made offline are sent when the connection returns.
+- **After sign-in:**
+  - No cloud backup yet: the laptop's game is uploaded.
+  - Backup identical to the laptop's game: nothing to do.
+  - Laptop holds a blank game (setup, no players, no audio or lyrics): the backup is restored automatically, including downloading missing audio into IndexedDB.
+  - Otherwise: the host chooses **Use the cloud backup** or **Keep this laptop's game**. Nothing is uploaded until they choose.
+- **Supabase project** "scyyythe's Project" (`ptylwkbyrvswzjfrknhq`). The URL and publishable key live in `.env` (`VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`); both are public by design. With them empty, the app builds with no cloud feature.
+  - Table `public.host_games` (`user_id` uuid PK → `auth.users`, `state` jsonb, `updated_at`). RLS lets a host read and write only their own row; `anon` has no access.
+  - Private bucket `song-audio` (50 MB per file, audio MIME types only), with one folder per host: `{user_id}/{blobKey}`. Storage policies limit each host to their own folder.
+  - Auth → URL Configuration must list the app's addresses (Site URL and Redirect URLs, e.g. the Vercel address and `http://localhost:5173`), or the magic link opens the wrong address.
 
 ---
 
-## 5. Screens (from the approved design canvas)
+## 5. Screens
 
-All screens are 16:9 with 32–48px outer padding and the shared neon theme (section 6).
+All screens are 16:9 with 32–48px outer padding and the shared neon theme (section 6). In-game screens share a header with the stage pill, the round label and **Exit game** on the right.
 
 ### 5.1 Main game dashboard (setup)
-- **Header:** mic logo tile (pink glow) + title "Guess the Song **&** Sing It" (Audiowide), subtitle "Host dashboard · Party night". On the right are the pills "Round 0 of 20" (blue) and "HOST MODE" (purple).
+- **Header:** mic logo tile (pink glow) + title "Guess the Song **&** Sing It" (Audiowide), subtitle "Host dashboard · Party night". On the right are the **Cloud backup** button and the pills "Round 0 of 20" (blue) and "HOST MODE" (purple).
 - **Three-column body:**
   1. **Players** (380px): count ("6 registered"), name input + **Add** button, player list (avatar, name, remove ✕).
-  2. **Song collection** (fluid): legend (Audio dot, Lyrics dot, "0 of 20 played"), the 20 songs in a 2-column list (number, title, audio dot, lyrics dot), and a helper line about hollow dots.
+  2. **Song collection** (fluid): legend (Audio dot, Lyrics dot, "0 of 20 played"), the 20 songs in a 2-column list (number, title, audio dot, lyrics dot), a helper line about hollow dots, and a **Song library** button that opens the Host control panel. In Manual mode the list becomes a single-select picker of unplayed songs.
   3. **Right column** (400px): "How songs are picked" (Random / Manual toggle, "No song repeats until all 20 are played", **Reset collection**), a stats tile (Players · Songs · Stages), and a big **START GAME** button (purple→pink, "Round 1 · Guess the Song").
 - A decorative waveform strip runs along the bottom edge.
 
 ### 5.2 Guess the Song (Stage 1)
-- **Header:** "STAGE 1 · GUESS THE SONG" pill (blue), "Round 3 of 20", and the game title on the right.
-- **Center stage:** a vinyl record graphic with a pink "?" label, the headline **NAME THAT SONG!** (≈76px, glowing), the subtext "Shout the title — first correct answer gets to sing it.", a large multi-color waveform (purple → blue → pink), and clip progress (0:12 … "0:30 clip").
+- **Header:** "STAGE 1 · GUESS THE SONG" pill (blue), "Round 3 of 20", and Exit game.
+- **Center stage:** a vinyl record with a pink "?" label (only the grooves spin while music plays), the headline **NAME THAT SONG!** (≈76px, glowing), the subtext "Shout the title — first correct answer gets to sing it.", a large multi-color waveform (animated only while playing), and clip progress ("0:12 … 0:30 clip").
 - **Right panel "Who guessed it?"** (380px): a grid of player buttons (single select, with a pink glow when selected), the note "Title stays hidden until you confirm", the primary **✓ Confirm correct answer** button (pink), and the secondary **Nobody got it · Reveal title**.
 - **Bottom dock (music):** status ("Playing · Song #? (hidden)"), Previous, Replay, a **big round Play/Pause** (purple glow), Stop (pink), Next and Random, plus **Restart round** and **All controls**.
-- The song title must never appear on this screen before confirmation, including in the dock.
+- The song title must never appear on this screen before confirmation, including in the dock and the Host control panel.
 
-### 5.3 Singing Challenge (Stage 2)
-- **Header:** "STAGE 2 · SING IT" pill (pink), round label, and the music status pill.
+### 5.3 Singing Challenge (reveal + Stage 2)
+- **Header:** "STAGE 2 · SING IT" pill (pink), round label, the music status pill (singing stage only) and Exit game.
 - **Singer + song:** mic avatar (pink glow), "{Player} is on the mic", and the song title (≈56px, glowing).
-- **Lyrics panel:** karaoke display (section 4.4), or the "NO LYRICS!" state when hidden.
-- **Right panel "Judge the performance"** (360px): +1 / +3 / +5 / +10 (single select, blue glow), a "Custom points" number input, **Award +N to {Player}** (blue), **View scoreboard** and **Next round** (purple).
-- **Bottom dock:** a LYRICS group (Show lyrics, Hide lyrics, Reveal all, **Hide next line** as the primary pink button, Hide remaining) and a MUSIC group (**Stop music** / Resume music, amber).
+- **Lyrics panel:** karaoke display (section 4.4), or the "NO LYRICS!" state when hidden. With timed lyrics, the note "Lyrics follow the music while it plays" sits under it.
+- **Right panel "Judge the performance"** (360px): the **+1** preset (blue glow when selected), a "Custom points" number input, **Award +N to {Player}** (blue), **View scoreboard** and **Next round** (purple). In the reveal stage a "Correct!" panel takes its place, with **START SINGING** and View scoreboard.
+- **Bottom dock:** a LYRICS group (Show lyrics, Hide lyrics, Reveal all, **Hide next line** as the primary pink button, Hide remaining, previous/next line arrows) and a MUSIC group (**Stop music** / Resume music, amber) plus All controls.
 
-### 5.4 Host control panel
+### 5.4 Host control panel (overlay)
 - **Header:** "Host control panel", subtitle "Everything the host needs, in one place. Opens over the stage; the room keeps seeing the game.", and **Back to stage**.
-- **Three control groups** (each a card of 2-column icon buttons): **Music** (8, purple, Play is the primary), **Lyrics** (5, pink, Hide next line is the primary), **Game** (6, blue, Confirm answer is the primary).
-- **Now playing card:** song title, "Song 01 · title hidden from the room until confirmed", a progress bar, and the stat tiles Played (3 / 20) and Singer.
-- **Song library:** a song selector, an audio drop zone ("Drop an audio file or browse · MP3, M4A or WAV · set clip start time after upload"), an authorized-lyrics textarea ("one line per row") and **Save song**.
-- ⚠️ **Note from the canvas:** in the current canvas, the three control-group cards were moved from this screen into the Main dashboard's middle column, where they render empty. Confirm with the host whether the control grid belongs on the Host control panel (as specified here), on the Main dashboard, or both.
+- **Three control groups** (cards of 2-column icon buttons): **Music** (8, purple, Play is the primary), **Lyrics** (7 incl. previous/next line, pink, Hide next line is the primary), **Game** (Select player dropdown, Confirm answer as the primary, Start singing, Award, Next round, Restart round, Nobody got it; blue).
+- **Now playing card:** the title (or "Title hidden" during Stage 1), a progress bar, stat tiles Played (3 / 20) and Singer, "Play a specific song next…", and the buttons Cloud backup, Scoreboard, End game and Reset collection.
+- **Song library:** song selector (marks "(no audio)", "(no lyrics)", "(timed lyrics)"), the audio drop zone ("Drop an audio file or browse · MP3, M4A or WAV · set clip start time after upload"), Clip start (m:ss) and Clip length (sec), the authorized-lyrics textarea with **Attach lyrics file** and the timed/plain status, and **Save song**.
+- **Shortcuts card:** the table from section 4.5.
 
 ### 5.5 Player scoreboard
-- **Header:** "Scoreboard" (or "And the winner is…" at game end) and a round pill ("After round 3 of 20" or "Game over · 20 of 20").
-- **Left card** (560px, pink border glow): gold crown, a **TOP SCORER** / **WINNER** badge, a large avatar, the name (≈64px), "34 points" and the stat line "6 songs guessed · 5 sung from memory".
+- **Header:** "Scoreboard" (or "And the winner is…" at game end), a round pill ("After round 3 of 20" or "Game over · 20 of 20") and Exit game (when not opened as an overlay).
+- **Left card** (560px, pink border glow): gold crown, a **TOP SCORER** / **WINNER** badge, a large avatar, the name (≈64px), "34 points" and the stat line "6 songs guessed · 5 sung from memory". Co-winners share the card.
 - **Right: Rankings.** A row per player: rank (gold for #1), avatar, name, score bar (relative to the leader), score, and − / + buttons. The #1 row has a gold border.
-- **Footer:** **End game & show winner** (secondary) and **Next round** (primary purple).
+- **Footer:** **End game & show winner** (secondary) and **Next round** (primary purple). On the winner screen: **New game**.
+- Opened mid-round (S key / View scoreboard) it's an overlay with a way back to the stage.
 
 ---
 
@@ -224,15 +287,15 @@ All screens are 16:9 with 32–48px outer padding and the shared neon theme (sec
 | Token | Hex | Use |
 |---|---|---|
 | `bg` | `#0A0614` | Page background |
-| `panel` | `rgba(20,12,38,.85–.92)` (≈ `#140C26`) | Cards, docks |
+| `panel` | `rgba(20,12,38,.85–.92)` (≈ `#140C26`) | Cards, docks, dialogs |
 | `purple` | `#A855F7` | Primary, music, Start/Next round |
 | `purple-light` | `#C4B5FD` / `#E9D5FF` | Purple headings, text on purple tint |
-| `blue` | `#38BDF8` | Stage 1, judging, audio dot |
+| `blue` | `#38BDF8` | Stage 1, judging, audio dot, cloud backup |
 | `blue-light` | `#7DD3FC` / `#BAE6FD` | Blue headings / text |
-| `pink` | `#F472B6` | Stage 2, lyrics, confirm, lyrics dot |
+| `pink` | `#F472B6` | Stage 2, lyrics, confirm, lyrics dot, Exit game |
 | `pink-light` | `#F9A8D4` / `#FBCFE8` / `#FCE7F3` | Pink headings / text |
-| `gold` | `#FBBF24` / `#FDE68A` | Leader, crown, "music stopped" |
-| `green` | `#22C55E` | "Playing" status dot |
+| `gold` | `#FBBF24` / `#FDE68A` | Leader, crown, "music stopped", cloud warnings |
+| `green` | `#22C55E` | "Playing" / "Backed up" status dot |
 | `text` | `#F5F3FF` | Body text |
 | `text-soft` | `#D8CFF5` | Secondary text |
 | `muted` | `#B8AEDB` | Helper text (passes 4.5:1 on bg) |
@@ -243,36 +306,40 @@ All screens are 16:9 with 32–48px outer padding and the shared neon theme (sec
 **Glow:** `box-shadow: 0 0 20–40px rgba(color,.5–.8)` on primary buttons, active selections, the record and avatars. `text-shadow: 0 0 18–24px` on display headings.
 
 ### Typography
-- **Display / headings / numbers:** *Audiowide* (Google Fonts), weight 400.
-- **Body / UI:** *Outfit* 400–800 (Google Fonts).
-- Bundle both fonts locally for offline use.
+- **Display / headings / numbers:** *Audiowide*, weight 400.
+- **Body / UI:** *Outfit* 400–800.
+- Both are bundled locally via `@fontsource` (no network at runtime).
 - Sizes at 1600×900: hero 76px · song title 56px · screen titles 34–40px · card titles 22–24px · body/buttons 18–22px · helper 15–17px. **Never below 15px.**
 
 ### Components
 - **Buttons:** min height 44px (dock and control buttons 54–60px, primary CTAs 66–76px), radius 12–16px, labels 18–22px bold. Primary = solid fill + glow; secondary = 1px tinted border on transparent; icon-only = 56×56 with `aria-label`.
 - **Pills:** radius 999px, 1px colored border, tinted fill, 18px bold uppercase for stage labels.
 - **Cards:** radius 24px, 1px border in the section's color at ~35–45% opacity.
-- **Selection groups** (player picker, points): real radio semantics (`role="radiogroup"` / `aria-checked`). Selected = 2px colored border + tinted fill + glow.
+- **Dialogs** (Exit game, Cloud backup): centered card with a 2px colored border and glow over a blurred dark backdrop; Esc closes; they block the game's shortcuts while open.
+- **Selection groups** (player picker, points, manual song pick): real radio semantics (`role="radiogroup"` / `aria-checked`). Selected = 2px colored border + tinted fill + glow.
 - **Waveform:** vertical bars with rounded tops in the theme colors (animated while audio plays; static when paused or stopped).
-- **Icons:** inline stroke SVG (2–2.2px stroke, round caps) for play, pause, stop, replay, previous, next, shuffle, eye, eye-off, list, user, check, mic, star, arrow and restart. **No emoji.**
+- **Icons:** inline stroke SVG (`src/components/Icon.tsx`, 2–2.2px stroke, round caps). **No emoji.**
 
 ### Accessibility
 - Text contrast is at least 4.5:1, and colors that carry meaning also differ in lightness.
 - Use real `<button>`, `<input>` + `<label>` and `<select>` elements, with `aria-label` on icon-only buttons and `aria-hidden` on decorative SVGs.
-- Visible focus rings.
+- Visible focus rings. Animations respect `prefers-reduced-motion`.
 
 ---
 
-## 7. Data model (suggested)
+## 7. Data model
 
 ```ts
+type SongAudio = { blobKey: string; fileName: string; mime: string; durationSec: number };
+
 type Song = {
-  id: string;            // "01".."20"
-  title: string;
-  audio?: { blobKey: string; fileName: string; mime: string; durationSec: number };
-  clipStartSec: number;  // default 0
-  clipLengthSec: number; // default 30
-  lyrics: string[];      // host-provided, one entry per line; [] if none
+  id: string;             // "01".."20"
+  title: string;          // always from the bundled list
+  audio?: SongAudio;      // file itself lives in IndexedDB under blobKey
+  clipStartSec: number;   // default 0
+  clipLengthSec: number;  // default 30
+  lyrics: string[];       // host-provided, one entry per line; [] if none
+  lyricTimes?: number[];  // start second of each line, from timed (LRC) lyrics; same length as lyrics
 };
 
 type Player = { id: string; name: string; colorIndex: 0 | 1 | 2; score: number;
@@ -284,76 +351,98 @@ type Round = {
   number: number;           // 1..20
   songId: string;
   stage: RoundStage;
+  selectedPlayerId?: string; // Stage 1 pick before confirming
   singerId?: string;        // set on confirm
+  pendingPoints: number;    // chosen in the judge panel
   pointsAwarded: number;    // reverted on restart
   lyrics: { panelVisible: boolean; currentLine: number; hiddenLines: number[] };
-  music: { status: 'playing' | 'paused' | 'stopped'; positionSec: number };
+  music: { status: 'playing' | 'paused' | 'stopped'; cue: number }; // cue++ = restart from clip start
 };
 
 type GameState = {
   phase: 'setup' | 'playing' | 'finished';
   selectionMode: 'random' | 'manual';
+  manualSongId?: string;    // manual mode: the first song picked on the dashboard
   players: Player[];
   songs: Song[];
   playedSongIds: string[];
-  history: string[];        // for Previous Song
+  history: string[];        // revealed songs in order, for Previous Song
   round?: Round;
 };
 ```
 
-**Persistence:** save `GameState` (minus audio blobs) to `localStorage` after every change, so a page refresh mid-party loses nothing. Store audio files in **IndexedDB**, keyed by `blobKey`. Provide a "New game" action that clears players and scores but keeps the song library.
+**Persistence:**
+- `GameState` (minus audio blobs) is saved to `localStorage` (`gtss.state.v1`) after every change. On load it is normalized: titles come from the bundled list, and music starts stopped.
+- Audio files live in **IndexedDB** (db `gtss-audio`, store `files`), keyed by `blobKey` (`song-{id}-{timestamp}`).
+- The optional cloud copy is described in section 4.6. A restore goes through the `LOAD_STATE` action with a normalized state.
 
 ---
 
-## 8. Technical approach (recommended defaults; confirm before starting)
+## 8. Technical approach
 
-- **Stack:** React + Vite + TypeScript, plain CSS or Tailwind with the tokens above as CSS variables. A static build with no backend, deployable to Vercel or run locally (`npm run build && npx serve dist`).
-- **Audio:** an HTML5 `<audio>` element driven by state (set `currentTime` to the clip start; auto-stop at clip end during Stage 1). Optionally use the Web Audio `AnalyserNode` for a live waveform.
-- **State:** a single reducer (`useReducer`) or a small store (e.g. Zustand) implementing the state machine in section 3. Every host control is one action.
-- **Routing:** screen is derived from state (`phase` + `round.stage`), not URLs. The Host control panel is an overlay.
-- **No network at runtime:** fonts and assets are bundled locally.
+- **Stack:** React 19 + Vite + TypeScript (`tsc --noEmit` in the build), plain CSS with the tokens above as CSS variables, Vitest for unit tests, `@supabase/supabase-js` for the optional backup. Static build with no backend of our own, deployable to Vercel or run locally.
+- **Scripts:** `npm run dev`, `npm run build`, `npm run preview`, `npm test`.
+- **Audio:** one HTML5 `<audio>` element (`src/audio/AudioController.tsx`) driven by `music.status` and `cue`:
+  - It seeks to the clip start on each new cue and auto-stops at the clip end during Stage 1.
+  - It exposes `elapsed` and `missingFile`.
+  - It drives timed lyrics (`SET_LINE`) during singing.
+  - It reloads a song's file when it arrives later (e.g. downloaded from the cloud).
+- **State:** a single pure `useReducer` reducer (`src/app/reducer.ts`). Every host control is one action. Randomness is passed in (`rand`) so the reducer stays testable. UI-only state (which overlay is open) lives in `UiContext` and isn't persisted.
+- **Routing:** the screen is derived from state (`phase` + `round.stage`), not URLs. The Host control panel and mid-round scoreboard are overlays.
+- **No network needed at runtime** except for the optional cloud backup.
 
-### Suggested structure
+### Structure
 ```
 src/
-  app/            state machine, reducer, persistence (localStorage + IndexedDB)
-  audio/          audio controller, waveform
-  screens/        MainDashboard, GuessSong, SingChallenge, HostPanel, Scoreboard
-  components/     NeonButton, Pill, Card, PlayerAvatar, Waveform, LyricsKaraoke, ControlDock
+  app/        reducer + selectors, types, persistence (localStorage, IndexedDB audioStore),
+              format (time, lyrics, LRC parsing), shortcuts, Game/Ui contexts, tests
+  audio/      AudioController
+  cloud/      Supabase client + backup helpers, CloudContext (sync), CloudButton (dialog), tests
+  screens/    MainDashboard, GuessSong, SingChallenge, HostPanel, Scoreboard
+  components/ Stage, ScreenHeader, ExitGame, MusicDock, MusicPill, LyricsKaraoke, Waveform,
+              WaveStrip, PlayerAvatar, Icon
   data/songs.ts   the 20 default titles (no lyrics)
-  styles/         tokens.css (colors, fonts, glows)
+  styles/     tokens.css (colors, fonts, glows), screens.css (shared pieces)
 ```
 
 ---
 
 ## 9. Acceptance checklist
 
-- [ ] Host can add and remove players before starting. Start is disabled with fewer than 1 player.
-- [ ] All 20 titles are listed. Audio and lyrics indicators reflect the uploads.
-- [ ] Audio upload + clip start + lyrics paste persist across a page reload, offline.
-- [ ] Random mode never repeats a song until all 20 are played. Reset collection clears this.
-- [ ] Manual mode only offers unplayed songs.
-- [ ] All 8 music controls behave as in section 4.3.
-- [ ] The title is never visible to the room during Stage 1.
-- [ ] Confirm reveals the title and lyrics, and records the guesser.
-- [ ] All 5 lyrics controls behave as in section 4.3. The hidden-line placeholder shows.
-- [ ] The music can be stopped and resumed during singing, and the status pill updates.
-- [ ] Preset and custom points award correctly. The +/− adjustments work.
-- [ ] Restart round reverts that round's points and returns to Stage 1 on the same song.
-- [ ] The leader is highlighted. The winner screen appears at game end or after 20 songs.
-- [ ] Text is readable on a TV from across a room at 1366×768 through 1920×1080.
-- [ ] No lyrics are bundled anywhere in the codebase.
+- [x] Host can add and remove players before starting. Start is disabled with fewer than 1 player.
+- [x] All 20 titles are listed. Audio and lyrics indicators reflect the uploads.
+- [x] Audio upload + clip start/length + lyrics (plain or timed) persist across a page reload, offline.
+- [x] Random mode never repeats a song until all 20 are played. Reset collection clears this.
+- [x] Manual mode only offers unplayed songs.
+- [x] All 8 music controls behave as in section 4.3.
+- [x] The title is never visible to the room during Stage 1.
+- [x] Confirm reveals the title and lyrics, and records the guesser.
+- [x] All lyrics controls behave as in section 4.3. The hidden-line placeholder shows.
+- [x] Timed lyrics follow the music while it plays and hold when it stops.
+- [x] The music can be stopped and resumed during singing, and the status pill updates.
+- [x] Preset and custom points award correctly. The +/− adjustments work.
+- [x] Restart round reverts that round's results and returns to Stage 1 on the same song.
+- [x] The leader is highlighted. The winner screen (with co-winners on a tie) appears at game end or after 20 songs.
+- [x] Exit game returns to the dashboard after a confirmation.
+- [x] Cloud backup: sign-in link, automatic backup, offline catch-up, restore on a new laptop, keep-which choice.
+- [x] Text is readable on a TV from across a room at 1366×768 through 1920×1080.
+- [x] No lyrics are bundled anywhere in the codebase.
 
 ---
 
-## 10. Open questions for the host
+## 10. Decisions made with the host
 
-1. **Control grid placement:** the canvas currently has the Music/Lyrics/Game control cards moved onto the Main dashboard. Should they live on the Host control panel (as specified), the dashboard, or both?
-2. **Clip length:** is 30 seconds the right default? Should it be set per song?
-3. **Current-line advance:** should the host tap to advance the highlighted lyric line (default), or should lines be time-synced?
-4. **Ties at game end:** co-winners, or a sing-off?
-5. **Point presets:** keep +1 / +3 / +5 / +10?
-6. **Tech stack:** is React + Vite (static, offline) on Vercel OK?
+1. **Control grid placement:** the Music/Lyrics/Game controls live in the Host control panel; the dashboard has a Song library button that opens it.
+2. **Clip length:** 30 seconds by default, editable per song.
+3. **Current-line advance:** manual by default; timed (`.lrc`) lyrics follow the music.
+4. **Ties at game end:** co-winners side by side.
+5. **Point presets:** +1 only, plus the custom points box.
+6. **Players and titles:** song titles stay fixed. Players can only be added before the game starts.
+7. **Tech stack:** React + Vite (static, offline-first), deployable to Vercel.
+8. **Exit button:** on every in-game screen.
+9. **Cloud backup:** Supabase, with email sign-in; it backs up players, scores, song settings, lyrics and audio.
+
+Open: whether blank rows in pasted lyrics should become stanza breaks (they're currently ignored).
 
 ---
 
@@ -361,5 +450,4 @@ src/
 
 - Players: Bea, Joey, Mika, Paolo, Tin, Carlo.
 - Scores on the scoreboard mock: Bea 34, Joey 28, Mika 21, Paolo 17, Tin 12, Carlo 8.
-- In the Main mock, songs 09 and 17 have no audio, and songs 09, 12 and 17 have no lyrics (to show the hollow-dot state).
 - Lyric lines in the Singing mock are placeholders ("Lyric line N from the uploaded lyrics").
