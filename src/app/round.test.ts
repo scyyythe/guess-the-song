@@ -137,6 +137,18 @@ describe('round flow', () => {
     expect(s.songs[0].audio).toEqual(audio);
   });
 
+  it('exit game returns to the dashboard, keeping players and songs but not scores', () => {
+    const played = reducer(singing(), { type: 'AWARD_POINTS' });
+    const s = reducer(played, { type: 'EXIT_GAME' });
+    expect(s.phase).toBe('setup');
+    expect(s.round).toBeUndefined();
+    expect(s.players.map((p) => p.name)).toEqual(['Bea', 'Joey']);
+    expect(s.players.every((p) => p.score === 0 && p.guessed === 0 && p.sung === 0)).toBe(true);
+    expect(s.playedSongIds).toEqual([]);
+    expect(s.songs[0].audio).toEqual(audio);
+    expect(reducer(s, { type: 'EXIT_GAME' })).toBe(s);
+  });
+
   it('scores never go below zero', () => {
     const s = reducer(started(), { type: 'ADJUST_SCORE', playerId: 'bea', delta: -1 });
     expect(s.players[0].score).toBe(0);

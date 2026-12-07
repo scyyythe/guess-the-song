@@ -32,6 +32,7 @@ export function useHostShortcuts() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey || isTyping(e.target)) return;
+      if (document.querySelector('[data-blocks-shortcuts]')) return; // a confirmation is open
       const round = state.round;
       const playing = state.phase === 'playing' && round;
       const stage = round?.stage;

@@ -42,6 +42,8 @@ export type Action =
   | { type: 'END_GAME' }
   | { type: 'ADJUST_SCORE'; playerId: string; delta: number }
   | { type: 'NEW_GAME' }
+  /** Leave the game for the dashboard: keeps players and songs, clears scores and progress. */
+  | { type: 'EXIT_GAME' }
   // lyrics
   | { type: 'SHOW_LYRICS' }
   | { type: 'HIDE_LYRICS' }
@@ -233,6 +235,18 @@ export function reducer(state: GameState, action: Action): GameState {
       if (!song) return state;
       return { ...goToSong(state, song.id), manualSongId: undefined };
     }
+
+    case 'EXIT_GAME':
+      if (state.phase === 'setup') return state;
+      return {
+        ...state,
+        phase: 'setup',
+        round: undefined,
+        playedSongIds: [],
+        history: [],
+        manualSongId: undefined,
+        players: state.players.map((p) => ({ ...p, score: 0, guessed: 0, sung: 0 })),
+      };
 
     case 'NEW_GAME':
       return { ...createInitialState(), songs: state.songs, selectionMode: state.selectionMode };

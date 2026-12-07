@@ -2,6 +2,7 @@ import { useDispatch, useGame } from '../app/GameContext';
 import { useUi } from '../app/UiContext';
 import { currentSong, leaders, rankings, singer } from '../app/reducer';
 import type { Player } from '../app/types';
+import { ExitGame } from '../components/ExitGame';
 import { Icon } from '../components/Icon';
 import { PlayerAvatar } from '../components/PlayerAvatar';
 import './Scoreboard.css';
@@ -36,6 +37,7 @@ export function Scoreboard({ asOverlay = false }: { asOverlay?: boolean }) {
         <div className="screen-header-right">
           {!finished && round?.stage === 'ended' && <RoundResult />}
           <span className="pill pill--blue">{pill}</span>
+          {!asOverlay && <ExitGame />}
         </div>
       </header>
 
@@ -200,7 +202,9 @@ function LeaderCard({ leaders, finished }: { leaders: Player[]; finished: boolea
         ))}
       </div>
       {leaders.length > 3 && <div className="score-leader-stats">and {leaders.length - 3} more</div>}
-      <div className="score-leader-points">{leaders[0].score} points</div>
+      <div className="score-leader-points">
+        {leaders[0].score} {leaders[0].score === 1 ? 'point' : 'points'}
+      </div>
     </section>
   );
 }
