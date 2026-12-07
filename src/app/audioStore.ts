@@ -27,7 +27,19 @@ function tx<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest<T
   );
 }
 
-export const putAudio = (key: string, blob: Blob) => tx('readwrite', (s) => s.put(blob, key)).then(() => undefined);
+const STORED_EVENT = 'gtss:audio-stored';
+
+export const putAudio = (key: string, blob: Blob) =>
+  tx('readwrite', (s) => s.put(blob, key)).then(() => {
+    window.dispatchEvent(new CustomEvent<string>(STORED_EVENT, { detail: key }));
+  });
+
+/** Calls fn with the key of each file stored from now on (e.g. downloaded from the cloud backup). */
+export function onAudioStored(fn: (key: string) => void): () => void {
+  const handler = (e: Event) => fn((e as CustomEvent<string>).detail);
+  window.addEventListener(STORED_EVENT, handler);
+  return () => window.removeEventListener(STORED_EVENT, handler);
+}
 export const deleteAudio = (key: string) => tx('readwrite', (s) => s.delete(key)).then(() => undefined);
 export const getAudio = (key: string) => tx<Blob | undefined>('readonly', (s) => s.get(key));
 

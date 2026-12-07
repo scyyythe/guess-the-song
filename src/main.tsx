@@ -5,16 +5,19 @@ import './styles/screens.css';
 import { GameProvider } from './app/GameContext';
 import { UiProvider } from './app/UiContext';
 import { AudioController } from './audio/AudioController';
+import { CloudProvider } from './cloud/CloudContext';
 import { App } from './App';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <GameProvider>
-      <UiProvider>
-        <AudioController>
-          <App />
-        </AudioController>
-      </UiProvider>
+      <CloudProvider>
+        <UiProvider>
+          <AudioController>
+            <App />
+          </AudioController>
+        </UiProvider>
+      </CloudProvider>
     </GameProvider>
   </StrictMode>,
 );

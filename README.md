@@ -29,6 +29,23 @@ Tests: `npm test`
 3. Files are stored in this browser (IndexedDB), so use the same browser on the
    same laptop at the party. The app ships with song titles only: no audio or lyrics.
 
+## Cloud backup (optional, Supabase)
+
+The game always runs from the laptop's browser and works offline. Signing in adds a cloud copy:
+players, scores, the current round, song settings, lyrics (with timings) and the audio files.
+
+- Click **Cloud backup** on the dashboard (or in the Host control panel), enter your email and open
+  the sign-in link **on the same laptop**.
+- Every change is backed up a couple of seconds later. Offline changes go up when the internet returns.
+- On another laptop, sign in with the same email: an empty browser restores the backup (audio included)
+  by itself. If both have a different game, you choose which one to keep.
+
+Setup (already done for this project): the `host_games` table and the private `song-audio` bucket, both
+locked so a host can only read and write their own data. The project URL and publishable key are in `.env`.
+In the Supabase dashboard, under **Authentication → URL Configuration**, set the Site URL to where the game
+runs (for example your Vercel address) and add `http://localhost:5173` and `http://localhost:4173` to the
+Redirect URLs, or the sign-in link will open the wrong address.
+
 ## Host keyboard shortcuts
 
 | Key | Action |

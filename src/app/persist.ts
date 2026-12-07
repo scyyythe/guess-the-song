@@ -25,11 +25,20 @@ function normalizeRound(r: Partial<Round> | undefined): Round | undefined {
 
 /** Loads saved state, falling back to a fresh game. Song titles always come from the bundled list. */
 export function loadState(storage: Pick<Storage, 'getItem'> = localStorage): GameState {
-  const fresh = createInitialState();
   try {
     const raw = storage.getItem(KEY);
-    if (!raw) return fresh;
-    const saved = JSON.parse(raw) as Partial<GameState>;
+    if (!raw) return createInitialState();
+    return normalizeState(JSON.parse(raw) as Partial<GameState>);
+  } catch {
+    return createInitialState();
+  }
+}
+
+/** Turns saved data (from this browser or the cloud backup) into a valid game state. */
+export function normalizeState(saved: Partial<GameState> | null | undefined): GameState {
+  const fresh = createInitialState();
+  if (!saved || typeof saved !== 'object') return fresh;
+  try {
     // Titles stay fixed: keep the host's uploads, but take titles from the bundled list.
     const songs = fresh.songs.map((def) => {
       const s = saved.songs?.find((x) => x.id === def.id);

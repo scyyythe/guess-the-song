@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useDispatch, useGame } from '../app/GameContext';
-import { audioUrl } from '../app/audioStore';
+import { audioUrl, onAudioStored } from '../app/audioStore';
 import { currentSong } from '../app/reducer';
 import { lineAt } from '../app/format';
 
@@ -37,6 +37,10 @@ export function AudioController({ children }: { children: ReactNode }) {
   const lyricTimes = song?.lyricTimes;
   const currentLine = round?.lyrics.currentLine ?? 0;
 
+  // A missing file can arrive later (restored from the cloud backup): load it again then.
+  const [arrivals, setArrivals] = useState(0);
+  useEffect(() => onAudioStored((key) => key === blobKey && setArrivals((n) => n + 1)), [blobKey]);
+
   // Load the current song's file.
   useEffect(() => {
     let alive = true;
@@ -55,7 +59,7 @@ export function AudioController({ children }: { children: ReactNode }) {
     return () => {
       alive = false;
     };
-  }, [blobKey]);
+  }, [blobKey, arrivals]);
 
   // Apply status / cue to the element.
   useEffect(() => {

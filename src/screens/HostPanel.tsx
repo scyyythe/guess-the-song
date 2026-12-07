@@ -1,3 +1,4 @@
+import { CloudButton } from '../cloud/CloudButton';
 import { useEffect, useId, useRef, useState, type DragEvent, type ReactNode } from 'react';
 import { useDispatch, useGame } from '../app/GameContext';
 import { useUi } from '../app/UiContext';
@@ -262,6 +263,7 @@ function NowPlaying() {
       )}
 
       <div className="host-extras">
+        <CloudButton compact />
         {state.phase !== 'setup' && (
           <button type="button" className="ghost" onClick={() => setOverlay('scoreboard')}>
             Scoreboard

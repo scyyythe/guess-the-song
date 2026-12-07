@@ -11,6 +11,7 @@ export type SongPatch = {
 
 /** `rand` is a number in [0, 1), passed in so the reducer stays pure. */
 export type Action =
+  | { type: 'LOAD_STATE'; state: GameState }
   // setup
   | { type: 'ADD_PLAYER'; id: string; name: string }
   | { type: 'REMOVE_PLAYER'; id: string }
@@ -200,6 +201,10 @@ export function reducer(state: GameState, action: Action): GameState {
   const round = state.round;
 
   switch (action.type) {
+    // Replaces the whole game, e.g. when restoring the cloud backup. The state is already normalized.
+    case 'LOAD_STATE':
+      return action.state;
+
     // ----- setup -----
     case 'ADD_PLAYER': {
       if (state.phase !== 'setup' || validatePlayerName(state, action.name)) return state;

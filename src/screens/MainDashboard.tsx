@@ -6,6 +6,7 @@ import type { SelectionMode, Song } from '../app/types';
 import { Icon } from '../components/Icon';
 import { PlayerAvatar } from '../components/PlayerAvatar';
 import { WaveStrip } from '../components/WaveStrip';
+import { CloudButton } from '../cloud/CloudButton';
 import './MainDashboard.css';
 
 export function MainDashboard() {
@@ -28,6 +29,7 @@ export function MainDashboard() {
           </div>
         </div>
         <div className="dash-pills">
+          <CloudButton />
           <span className="pill pill--blue">
             Round {state.round?.number ?? 0} of {total}
           </span>
