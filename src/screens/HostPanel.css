@@ -1,0 +1,100 @@
+.host { overflow-y: auto; gap: 14px; padding-top: 24px; padding-bottom: 24px; }
+.host-title { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 34px; text-shadow: 0 0 18px rgba(168, 85, 247, 0.8); }
+.host-sub { margin: 4px 0 0; font-size: 18px; color: var(--muted); }
+.host-back { min-height: 52px; padding: 0 22px; }
+
+.host-card {
+  border-radius: var(--radius-card); padding: 16px 18px;
+  background: rgba(20, 12, 38, 0.92);
+  display: flex; flex-direction: column; gap: 10px; min-width: 0;
+}
+.host-card--purple { border: 1px solid rgba(168, 85, 247, 0.45); }
+.host-card--pink { border: 1px solid rgba(244, 114, 182, 0.45); }
+.host-card--blue { border: 1px solid rgba(56, 189, 248, 0.45); }
+.host-card-title { margin: 0; display: flex; align-items: center; gap: 10px; font-family: var(--font-display); font-weight: 400; font-size: 22px; }
+.host-card--purple > .host-card-title { color: var(--purple-light); }
+.host-card--pink > .host-card-title { color: var(--pink-light); }
+.host-card--blue > .host-card-title { color: var(--blue-light); }
+
+.host-groups { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.host-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.host-btn {
+  height: 46px; border-radius: 12px; padding: 0 14px;
+  display: flex; align-items: center; gap: 10px;
+  background: transparent; color: var(--text);
+  font-size: 18px; font-weight: 700; text-align: left;
+}
+.host-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+.host-btn--purple { border: 1px solid rgba(168, 85, 247, 0.5); }
+.host-btn--pink { border: 1px solid rgba(244, 114, 182, 0.5); }
+.host-btn--blue { border: 1px solid rgba(56, 189, 248, 0.5); }
+.host-btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.06); }
+.host-btn.is-primary { border: 0; color: var(--bg); }
+.host-btn--purple.is-primary { background: var(--purple); box-shadow: 0 0 20px rgba(168, 85, 247, 0.6); }
+.host-btn--pink.is-primary { background: var(--pink); box-shadow: 0 0 20px rgba(244, 114, 182, 0.6); }
+.host-btn--blue.is-primary { background: var(--blue); box-shadow: 0 0 20px rgba(56, 189, 248, 0.6); }
+.host-btn.is-primary:disabled { box-shadow: none; }
+
+.host-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.host-field > label { display: inline-flex; align-items: center; gap: 8px; font-size: 16px; color: var(--text-soft); }
+.host-field--row { flex-direction: row; align-items: center; gap: 10px; }
+.host-field--row > label { flex: none; }
+.host-field--row > select { flex: 1; }
+.host-field--grow { flex: 1; min-height: 0; }
+.host-select, .host-input {
+  height: 46px; border-radius: 12px; min-width: 0;
+  border: 1px solid rgba(56, 189, 248, 0.5); background: var(--bg); color: var(--text);
+  font-size: 18px; padding: 0 12px;
+}
+.host-select:disabled { opacity: 0.45; }
+.host-textarea {
+  flex: 1; min-height: 80px; resize: none; border-radius: 14px;
+  border: 1px solid rgba(244, 114, 182, 0.5); background: var(--bg); color: var(--text);
+  font-size: 17px; line-height: 1.4; padding: 10px 12px;
+}
+.host-input::placeholder, .host-textarea::placeholder { color: var(--dim); }
+
+.host-bottom { flex: 1; min-height: 0; display: grid; grid-template-columns: 400px minmax(0, 1fr) 290px; gap: 14px; }
+
+.host-now-title { font-size: 24px; font-weight: 700; overflow-wrap: anywhere; }
+.host-note { margin: 0; font-size: 16px; color: var(--muted); }
+.host-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.host-stats > div { padding: 10px 12px; border-radius: 14px; background: rgba(255, 255, 255, 0.04); display: flex; flex-direction: column; }
+.host-stats span { font-size: 15px; color: var(--muted); }
+.host-stats strong { font-family: var(--font-display); font-weight: 400; font-size: 24px; overflow-wrap: anywhere; }
+.host-extras { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; }
+.host-extras .ghost { min-height: 44px; font-size: 16px; padding: 0 14px; }
+.host-confirm { display: inline-flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 600; color: var(--pink-lighter); }
+.host-danger { border-color: var(--pink) !important; color: var(--pink-lighter) !important; }
+
+.host-library { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+.host-lib-col { display: flex; flex-direction: column; gap: 10px; min-width: 0; min-height: 0; }
+.host-drop {
+  flex: 1; min-height: 84px; border-radius: 16px;
+  border: 2px dashed rgba(56, 189, 248, 0.55);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  text-align: center; padding: 10px; cursor: pointer; color: var(--blue);
+}
+.host-drop:hover, .host-drop.is-dragging { background: rgba(56, 189, 248, 0.08); }
+.host-drop:focus-within { outline: 3px solid var(--blue-light); outline-offset: 3px; }
+.host-drop-main { font-size: 18px; font-weight: 600; color: var(--text); overflow-wrap: anywhere; }
+.host-drop-main u { color: var(--blue-light); }
+.host-drop-hint { font-size: 15px; font-weight: 400; color: var(--muted); }
+.host-clip { display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px; align-items: end; }
+.host-remove { width: 48px; min-height: 48px; padding: 0; }
+.host-msg { margin: 0; min-height: 22px; font-size: 16px; font-weight: 600; }
+.host-msg--ok { color: #bbf7d0; }
+.host-msg--error { color: var(--pink-light); }
+.host-save { min-height: 50px; font-size: 19px; }
+
+.host-shortcuts dl { margin: 0; display: flex; flex-direction: column; gap: 3px; overflow-y: auto; min-height: 0; }
+.host-shortcuts dl > div { display: flex; align-items: baseline; gap: 10px; }
+.host-shortcuts dt { flex: none; width: 86px; }
+.host-shortcuts dd { margin: 0; font-size: 15px; color: var(--text-soft); }
+.host-shortcuts kbd {
+  display: inline-block; padding: 1px 8px; border-radius: 6px;
+  border: 1px solid rgba(168, 85, 247, 0.55); background: rgba(168, 85, 247, 0.12);
+  font-family: var(--font-body); font-size: 15px; font-weight: 700; color: var(--purple-lighter);
+}
+.host-shortcuts dd { line-height: 1.25; }
+.host-card { min-height: 0; }

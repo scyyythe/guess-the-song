@@ -1,5 +1,6 @@
 import { useId, useState, type FormEvent } from 'react';
 import { useDispatch, useGame } from '../app/GameContext';
+import { useUi } from '../app/UiContext';
 import { canStartGame, manualPick, MAX_NAME_LENGTH, unplayedSongs, validatePlayerName } from '../app/reducer';
 import type { SelectionMode, Song } from '../app/types';
 import { Icon } from '../components/Icon';
@@ -170,6 +171,7 @@ function SongsCard({ played, total }: { played: number; total: number }) {
   const manual = state.selectionMode === 'manual';
   const picked = manual ? manualPick(state) : undefined;
   const missingAudio = state.songs.filter((s) => !s.audio).length;
+  const { setOverlay } = useUi();
 
   return (
     <section className="card dash-songs" aria-labelledby="songs-title">
@@ -235,11 +237,17 @@ function SongsCard({ played, total }: { played: number; total: number }) {
         })}
       </ol>
 
-      <p className="dash-helper">
-        {missingAudio === total
-          ? 'Hollow dots = audio or lyrics not uploaded yet. No song has audio yet: add it in the song library (Host control panel).'
-          : 'Hollow dots = audio or lyrics not uploaded yet. Manage uploads in the song library.'}
-      </p>
+      <div className="dash-songs-foot">
+        <p className="dash-helper">
+          {missingAudio === total
+            ? 'Hollow dots = audio or lyrics not uploaded yet. No song has audio yet: add files in the song library.'
+            : 'Hollow dots = audio or lyrics not uploaded yet. Manage uploads in the song library.'}
+        </p>
+        <button type="button" className="btn btn--secondary dash-library-btn" onClick={() => setOverlay('panel')}>
+          <Icon name="upload" size={20} />
+          Song library
+        </button>
+      </div>
     </section>
   );
 }

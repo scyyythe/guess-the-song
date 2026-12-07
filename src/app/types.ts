@@ -1,7 +1,9 @@
+export type SongAudio = { blobKey: string; fileName: string; mime: string; durationSec: number };
+
 export type Song = {
   id: string; // "01".."20"
   title: string;
-  audio?: { blobKey: string; fileName: string; mime: string; durationSec: number };
+  audio?: SongAudio;
   clipStartSec: number;
   clipLengthSec: number;
   lyrics: string[]; // host-provided, one entry per line; [] if none
@@ -20,14 +22,21 @@ export type Player = {
 
 export type RoundStage = 'guessing' | 'revealed' | 'singing' | 'ended';
 
+export type MusicStatus = 'playing' | 'paused' | 'stopped';
+
 export type Round = {
   number: number; // 1..20
   songId: string;
   stage: RoundStage;
-  singerId?: string;
-  pointsAwarded: number;
+  /** Stage 1 pick in the "Who guessed it?" panel (before confirming). */
+  selectedPlayerId?: string;
+  singerId?: string; // set on confirm
+  /** Points chosen in the judge panel, awarded with AWARD_POINTS. */
+  pendingPoints: number;
+  pointsAwarded: number; // reverted on restart
   lyrics: { panelVisible: boolean; currentLine: number; hiddenLines: number[] };
-  music: { status: 'playing' | 'paused' | 'stopped'; positionSec: number };
+  /** `cue` goes up whenever playback must restart from the clip start. */
+  music: { status: MusicStatus; cue: number };
 };
 
 export type SelectionMode = 'random' | 'manual';
@@ -35,11 +44,11 @@ export type SelectionMode = 'random' | 'manual';
 export type GameState = {
   phase: 'setup' | 'playing' | 'finished';
   selectionMode: SelectionMode;
-  /** Manual mode: the unplayed song the host has picked for the next round. */
+  /** Manual mode: the unplayed song the host picked for the first round. */
   manualSongId?: string;
   players: Player[];
   songs: Song[];
   playedSongIds: string[];
-  history: string[]; // for Previous Song
+  history: string[]; // revealed songs in order, for Previous Song
   round?: Round;
 };

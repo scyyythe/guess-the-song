@@ -1,7 +1,27 @@
-import type { GameState } from './types';
+import type { GameState, Round } from './types';
 import { createInitialState } from './reducer';
 
 const KEY = 'gtss.state.v1';
+
+/** Brings a saved round up to the current shape. Audio never survives a reload, so music starts stopped. */
+function normalizeRound(r: Partial<Round> | undefined): Round | undefined {
+  if (!r || !r.songId) return undefined;
+  return {
+    number: r.number ?? 1,
+    songId: r.songId,
+    stage: r.stage ?? 'guessing',
+    selectedPlayerId: r.selectedPlayerId,
+    singerId: r.singerId,
+    pendingPoints: r.pendingPoints ?? 1,
+    pointsAwarded: r.pointsAwarded ?? 0,
+    lyrics: {
+      panelVisible: r.lyrics?.panelVisible ?? true,
+      currentLine: r.lyrics?.currentLine ?? 0,
+      hiddenLines: r.lyrics?.hiddenLines ?? [],
+    },
+    music: { status: 'stopped', cue: r.music?.cue ?? 0 },
+  };
+}
 
 /** Loads saved state, falling back to a fresh game. Song titles always come from the bundled list. */
 export function loadState(storage: Pick<Storage, 'getItem'> = localStorage): GameState {
@@ -15,7 +35,9 @@ export function loadState(storage: Pick<Storage, 'getItem'> = localStorage): Gam
       const s = saved.songs?.find((x) => x.id === def.id);
       return s ? { ...def, ...s, title: def.title } : def;
     });
-    return { ...fresh, ...saved, songs };
+    const state: GameState = { ...fresh, ...saved, songs, round: normalizeRound(saved.round) };
+    if (state.phase !== 'setup' && !state.round) state.phase = 'setup';
+    return state;
   } catch {
     return fresh;
   }

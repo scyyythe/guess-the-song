@@ -179,3 +179,7 @@
 }
 .dash-start-sub { font-size: 18px; font-weight: 500; color: var(--pink-lighter); }
 .dash-start:disabled .dash-start-sub { color: var(--muted); }
+
+.dash-songs-foot { margin-top: auto; display: flex; align-items: center; gap: 16px; }
+.dash-songs-foot .dash-helper { flex: 1; }
+.dash-library-btn { height: 52px; padding: 0 20px; font-size: 18px; flex: none; color: var(--blue-lighter); border-color: rgba(56, 189, 248, 0.55); }

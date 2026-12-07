@@ -1,0 +1,57 @@
+.screen--overlay { z-index: 10; }
+.score-heading {
+  margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 40px;
+  text-shadow: 0 0 20px rgba(168, 85, 247, 0.85);
+}
+.score-result { font-size: 19px; font-weight: 600; color: var(--pink-lighter); max-width: 620px; overflow-wrap: anywhere; text-align: right; }
+.score-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 560px minmax(0, 1fr); gap: 28px; }
+
+.score-leader {
+  border-radius: 28px; background: rgba(20, 12, 38, 0.88);
+  border: 2px solid var(--pink); box-shadow: 0 0 50px rgba(244, 114, 182, 0.35);
+  padding: 28px; min-height: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center;
+}
+.score-leader--empty { border-color: rgba(244, 114, 182, 0.45); box-shadow: none; }
+.score-crown { color: var(--gold); filter: drop-shadow(0 0 14px rgba(251, 191, 36, 0.8)); line-height: 0; }
+.score-crown--dim { color: var(--dim); filter: none; }
+.score-badge { font-size: 22px; font-weight: 700; letter-spacing: 3px; color: var(--gold-light); }
+.score-leader-people { display: flex; gap: 24px; justify-content: center; }
+.score-leader-people.is-tie .score-leader-person { width: 150px; }
+.score-leader-person { display: flex; flex-direction: column; align-items: center; gap: 12px; min-width: 0; }
+.score-leader-person > span[aria-hidden] { box-shadow: 0 0 40px rgba(244, 114, 182, 0.7); font-family: var(--font-display); font-weight: 400 !important; }
+.score-leader-name {
+  font-family: var(--font-display); line-height: 1.05; color: #fff;
+  text-shadow: 0 0 24px rgba(244, 114, 182, 0.9); overflow-wrap: anywhere;
+}
+.score-leader-points { font-size: 30px; font-weight: 700; color: var(--pink-light); }
+.score-leader-stats { margin: 0; font-size: 19px; color: var(--text-soft); }
+.score-leader-people.is-tie .score-leader-stats { font-size: 16px; }
+
+.score-rankings { display: flex; flex-direction: column; gap: 12px; min-width: 0; min-height: 0; }
+.score-list { list-style: none; margin: 0; padding: 4px; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; min-height: 0; }
+.score-row {
+  display: flex; align-items: center; gap: 18px; min-height: 78px; padding: 0 18px; flex: none;
+  border-radius: 20px; background: rgba(20, 12, 38, 0.88); border: 1px solid rgba(168, 85, 247, 0.3);
+}
+.score-row.is-top { border: 2px solid var(--gold); box-shadow: 0 0 22px rgba(251, 191, 36, 0.3); }
+.score-rank { width: 44px; font-family: var(--font-display); font-size: 30px; color: var(--dim); }
+.score-row.is-top .score-rank { color: var(--gold); }
+.score-name-wrap { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.score-name { display: inline-flex; align-items: center; gap: 10px; font-size: 26px; font-weight: 700; color: var(--text); }
+.score-name svg { color: var(--gold); flex: none; }
+.score-bar { height: 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+.score-bar > div { height: 100%; border-radius: 999px; transition: width 0.4s; }
+.score-points { width: 90px; text-align: right; font-family: var(--font-display); font-size: 34px; color: #fff; }
+.score-adjust { display: flex; gap: 8px; }
+.score-adj {
+  width: 46px; height: 46px; border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.18); background: transparent; color: var(--text-soft);
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.score-adj:disabled { opacity: 0.35; cursor: not-allowed; }
+.score-adj--plus { border-color: rgba(56, 189, 248, 0.6); background: rgba(56, 189, 248, 0.12); color: var(--blue-lighter); }
+
+.score-footer { display: flex; justify-content: flex-end; align-items: center; gap: 14px; }
+.score-ghost { min-height: 58px; padding: 0 22px; font-size: 19px; }
+.score-cta { min-height: 58px; padding: 0 30px; font-size: 20px; }

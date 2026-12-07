@@ -1,0 +1,44 @@
+.guess-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 24px; }
+.guess-stage {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 20px; text-align: center; min-width: 0; padding: 0 24px;
+}
+.guess-stage .waveform, .guess-progress, .guess-warn { width: 100%; max-width: 900px; }
+.guess-warn { margin: 0; justify-content: center; min-height: 96px; }
+
+.record {
+  position: relative; width: 230px; height: 230px; flex: none; border-radius: 50%;
+  background: var(--bg);
+  background-image: repeating-radial-gradient(circle at center, #140c26 0 6px, #1c1233 6px 8px);
+  border: 3px solid var(--purple);
+  overflow: hidden;
+  box-shadow: 0 0 50px rgba(168, 85, 247, 0.6), 0 0 120px rgba(56, 189, 248, 0.25);
+  display: flex; align-items: center; justify-content: center;
+}
+.record-grooves {
+  position: absolute; inset: 0; border-radius: 50%;
+  background: conic-gradient(from 0deg, transparent 0 40deg, rgba(196, 181, 253, 0.16) 60deg, transparent 80deg 220deg, rgba(125, 211, 252, 0.14) 240deg, transparent 260deg);
+}
+.record-grooves.is-spinning { animation: spin 2.4s linear infinite; }
+.record-label {
+  position: relative;
+  width: 104px; height: 104px; border-radius: 50%;
+  background: var(--pink); box-shadow: 0 0 30px rgba(244, 114, 182, 0.8);
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-display); font-size: 60px; color: var(--bg);
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .record-grooves.is-spinning { animation: none; } }
+
+.guess-headline {
+  margin: 0; font-family: var(--font-display); font-weight: 400;
+  font-size: 76px; line-height: 1; letter-spacing: 2px; color: #fff;
+  text-shadow: 0 0 24px rgba(168, 85, 247, 0.9), 0 0 60px rgba(236, 72, 153, 0.5);
+}
+.guess-sub { margin: 0; font-size: 26px; color: var(--text-soft); }
+
+.guess-hidden-note {
+  padding: 14px; border-radius: var(--radius-control);
+  background: rgba(255, 255, 255, 0.04); border: 1px dashed rgba(255, 255, 255, 0.2);
+  font-size: 18px; color: var(--text-soft); text-align: center;
+}

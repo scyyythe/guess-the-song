@@ -1,0 +1,22 @@
+.waveform { display: flex; align-items: center; gap: 5px; width: 100%; }
+.waveform-bar {
+  flex: 1;
+  min-height: 6px;
+  border-radius: 4px;
+  opacity: 0.85;
+  transform-origin: center;
+  transform: scaleY(0.55);
+  transition: transform 0.4s;
+}
+.waveform.is-playing .waveform-bar {
+  animation: wave-bounce 0.9s ease-in-out infinite alternate;
+  opacity: 1;
+  box-shadow: 0 0 10px currentColor;
+}
+@keyframes wave-bounce {
+  from { transform: scaleY(0.25); }
+  to { transform: scaleY(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .waveform.is-playing .waveform-bar { animation: none; transform: scaleY(0.8); }
+}
