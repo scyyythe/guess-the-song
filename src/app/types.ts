@@ -3,7 +3,12 @@ export type SongAudio = { blobKey: string; fileName: string; mime: string; durat
 export type Song = {
   id: string; // "01".."20"
   title: string;
+  /** The karaoke track (no singing): Stage 1 clips, and Stage 2 once the lyrics are hidden. */
   audio?: SongAudio;
+  /** Optional vocal version (with singing): plays in Stage 2 while the lyrics are shown. */
+  vocal?: SongAudio;
+  /** Seconds the karaoke track runs ahead of the vocal version (karaoke time = vocal time + offset). */
+  vocalOffsetSec?: number;
   clipStartSec: number;
   clipLengthSec: number;
   lyrics: string[]; // host-provided, one entry per line; [] if none

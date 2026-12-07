@@ -99,6 +99,8 @@ function normalizeSongs(saved: unknown, defaults: Song[]): Song[] {
       id: raw.id,
       title,
       audio: raw.audio,
+      ...(raw.vocal ? { vocal: raw.vocal } : {}),
+      ...(typeof raw.vocalOffsetSec === 'number' && raw.vocalOffsetSec ? { vocalOffsetSec: raw.vocalOffsetSec } : {}),
       clipStartSec: typeof raw.clipStartSec === 'number' ? raw.clipStartSec : 0,
       clipLengthSec: typeof raw.clipLengthSec === 'number' ? raw.clipLengthSec : DEFAULT_CLIP_LENGTH_SEC,
       lyrics: Array.isArray(raw.lyrics) ? raw.lyrics.filter((l): l is string => typeof l === 'string') : [],

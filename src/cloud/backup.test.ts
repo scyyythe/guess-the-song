@@ -33,6 +33,8 @@ describe('cloud backup helpers', () => {
     const fresh = createInitialState();
     const songs = fresh.songs.map((s, i) => (i === 2 ? { ...s, audio: { blobKey: 'k3', fileName: 'a.mp3', mime: 'audio/mpeg', durationSec: 9 } } : s));
     expect([...audioFiles({ ...fresh, songs })]).toEqual([['k3', 'audio/mpeg']]);
+    const withVocal = songs.map((s, i) => (i === 2 ? { ...s, vocal: { blobKey: 'v3', fileName: 'v.m4a', mime: 'audio/mp4', durationSec: 9 } } : s));
+    expect([...audioFiles({ ...fresh, songs: withVocal })]).toEqual([['k3', 'audio/mpeg'], ['v3', 'audio/mp4']]);
   });
 
   it("restores the host's song list as saved", () => {

@@ -325,7 +325,10 @@ function SongLibrary() {
 function SongLibraryForm() {
   const state = useGame();
   const dispatch = useDispatch();
-  const ids = { song: useId(), start: useId(), length: useId(), lyrics: useId(), file: useId(), lyricsFile: useId() };
+  const ids = {
+    song: useId(), start: useId(), length: useId(), lyrics: useId(), file: useId(), lyricsFile: useId(),
+    vocal: useId(), offset: useId(),
+  };
   // Never open on the song in Stage 1: its title must stay hidden from the room.
   const [songId, setSongId] = useState(() => {
     const secret = state.phase === 'playing' && !titleRevealed(state) ? state.round?.songId : undefined;
@@ -337,6 +340,10 @@ function SongLibraryForm() {
 
   const [file, setFile] = useState<File | null>(null);
   const [fileDuration, setFileDuration] = useState(0);
+  const [vocalFile, setVocalFile] = useState<File | null>(null);
+  const [vocalDuration, setVocalDuration] = useState(0);
+  const [offset, setOffset] = useState('');
+  const vocalInput = useRef<HTMLInputElement>(null);
   const [start, setStart] = useState('');
   const [length, setLength] = useState('');
   const [lyricsText, setLyricsText] = useState('');
@@ -350,6 +357,10 @@ function SongLibraryForm() {
   useEffect(() => {
     setFile(null);
     setFileDuration(0);
+    setVocalFile(null);
+    setVocalDuration(0);
+    setOffset(String(song.vocalOffsetSec ?? 0));
+    if (vocalInput.current) vocalInput.current.value = '';
     setStart(formatTime(song.clipStartSec));
     setLength(String(song.clipLengthSec));
     setLyricsText(song.lyricTimes ? toLrc(song.lyrics, song.lyricTimes) : song.lyrics.join('\n'));
@@ -370,6 +381,25 @@ function SongLibraryForm() {
     setFileDuration(await readDuration(f));
   };
 
+  const takeVocal = async (f: File | undefined) => {
+    if (!f) return;
+    if (!isAudioFile(f)) {
+      setMessage({ tone: 'error', text: 'Use an MP3, M4A or WAV file for the vocal version.' });
+      return;
+    }
+    setVocalFile(f);
+    setMessage({ tone: 'ok', text: `Vocal version ready: ${f.name}. Press Save song.` });
+    setVocalDuration(await readDuration(f));
+  };
+
+  const removeVocal = async () => {
+    if (!song.vocal) return;
+    forgetUrl(song.vocal.blobKey);
+    await deleteAudio(song.vocal.blobKey).catch(() => {});
+    dispatch({ type: 'UPDATE_SONG', songId: song.id, patch: { vocal: null, vocalOffsetSec: 0 } });
+    setMessage({ tone: 'ok', text: `Removed the vocal version from song ${songNumber(state, song.id)}.` });
+  };
+
   const onDrop = (e: DragEvent) => {
     e.preventDefault();
     setDragging(false);
@@ -386,6 +416,10 @@ function SongLibraryForm() {
     if (duration > 0 && clipStart >= duration) {
       return setMessage({ tone: 'error', text: `Clip start must be before the end of the track (${formatTime(duration)}).` });
     }
+    const vocalOffset = offset.trim() === '' ? 0 : Number(offset);
+    if (!Number.isFinite(vocalOffset) || Math.abs(vocalOffset) > 600) {
+      return setMessage({ tone: 'error', text: 'Vocal sync must be a number of seconds, like 1.5 or -0.8.' });
+    }
     const parsed = parseLyricsInput(lyricsText);
     setBusy(true);
     try {
@@ -399,11 +433,23 @@ function SongLibraryForm() {
         }
         audio = { blobKey, fileName: file.name, mime: file.type || 'audio/mpeg', durationSec: fileDuration };
       }
+      let vocal = undefined;
+      if (vocalFile) {
+        const blobKey = `vocal-${song.id}-${Date.now()}`;
+        await putAudio(blobKey, vocalFile);
+        if (song.vocal) {
+          forgetUrl(song.vocal.blobKey);
+          await deleteAudio(song.vocal.blobKey).catch(() => {});
+        }
+        vocal = { blobKey, fileName: vocalFile.name, mime: vocalFile.type || 'audio/mpeg', durationSec: vocalDuration };
+      }
       dispatch({
         type: 'UPDATE_SONG',
         songId: song.id,
         patch: {
           audio,
+          vocal,
+          vocalOffsetSec: Math.round(vocalOffset * 100) / 100,
           clipStartSec: clipStart,
           clipLengthSec: Math.round(clipLength),
           lyrics: parsed.lines,
@@ -412,11 +458,19 @@ function SongLibraryForm() {
       });
       setFile(null);
       if (fileInput.current) fileInput.current.value = '';
+      setVocalFile(null);
+      if (vocalInput.current) vocalInput.current.value = '';
       const lastTime = parsed.times?.[parsed.times.length - 1] ?? 0;
       setMessage(
         duration > 0 && lastTime > duration
           ? { tone: 'error', text: `Saved, but the lyrics run past the end of the track (${formatTime(duration)}). Is it the right file?` }
-          : { tone: 'ok', text: `Saved song ${songNumber(state, song.id)}${parsed.times ? ' with timed lyrics' : ''}.` },
+          : {
+              tone: 'ok',
+              text: `Saved song ${songNumber(state, song.id)}${[parsed.times && 'timed lyrics', (vocal || song.vocal) && 'the vocal version']
+                .filter(Boolean)
+                .map((x, i) => (i === 0 ? ` with ${x}` : ` and ${x}`))
+                .join('')}.`,
+            },
       );
     } catch {
       setMessage({ tone: 'error', text: 'Could not store the audio file in this browser. Is storage full?' });
@@ -467,6 +521,7 @@ function SongLibraryForm() {
                 {songNumber(state, s.id)} · {s.title}
                 {s.audio ? '' : ' (no audio)'}
                 {s.lyrics.length ? (s.lyricTimes ? ' (timed lyrics)' : '') : ' (no lyrics)'}
+                {s.vocal ? ' (vocal)' : ''}
               </option>
             ))}
           </select>
@@ -491,11 +546,11 @@ function SongLibraryForm() {
             </span>
           ) : (
             <span className="host-drop-main">
-              Drop an audio file or <u>browse</u>
+              Drop the karaoke track or <u>browse</u>
             </span>
           )}
           <span className="host-drop-hint">
-            MP3, M4A or WAV{duration > 0 ? ` · ${formatTime(duration)} long` : ' · set clip start time after upload'}
+            Karaoke track (no singing) · MP3, M4A or WAV{duration > 0 ? ` · ${formatTime(duration)} long` : ''}
           </span>
           <input
             ref={fileInput}
@@ -507,7 +562,36 @@ function SongLibraryForm() {
           />
         </label>
 
-        <div className="host-clip">
+        <div className="host-vocal">
+          <label htmlFor={ids.vocal} className="host-vocal-attach">
+            <Icon name="mic" size={20} />
+            <span className="host-vocal-text">
+              <strong>Vocal version (with singing)</strong>
+              <span>
+                {vocalFile
+                  ? `${vocalFile.name} · press Save song`
+                  : song.vocal
+                    ? `${song.vocal.fileName} · replace`
+                    : 'Plays while the lyrics show · optional'}
+              </span>
+            </span>
+            <input
+              ref={vocalInput}
+              id={ids.vocal}
+              type="file"
+              accept={ACCEPT}
+              className="visually-hidden"
+              onChange={(e) => void takeVocal(e.target.files?.[0])}
+            />
+          </label>
+          {song.vocal && !vocalFile && (
+            <button type="button" className="ghost host-remove" onClick={() => void removeVocal()} aria-label={`Remove the vocal version from song ${songNumber(state, song.id)}`}>
+              <Icon name="trash" size={18} />
+            </button>
+          )}
+        </div>
+
+        <div className={`host-clip${song.vocal || vocalFile ? ' host-clip--vocal' : ''}`}>
           <div className="host-field">
             <label htmlFor={ids.start}>Clip start (m:ss)</label>
             <input id={ids.start} className="host-input" value={start} onChange={(e) => setStart(e.target.value)} inputMode="decimal" />
@@ -516,6 +600,21 @@ function SongLibraryForm() {
             <label htmlFor={ids.length}>Clip length (sec)</label>
             <input id={ids.length} className="host-input" type="number" min={5} value={length} onChange={(e) => setLength(e.target.value)} />
           </div>
+          {(song.vocal || vocalFile) && (
+            <div className="host-field">
+              <label htmlFor={ids.offset} title="Seconds the karaoke track runs ahead of the vocal version">
+                Vocal sync (sec)
+              </label>
+              <input
+                id={ids.offset}
+                className="host-input"
+                type="number"
+                step={0.1}
+                value={offset}
+                onChange={(e) => setOffset(e.target.value)}
+              />
+            </div>
+          )}
           {song.audio && !file && (
             <button type="button" className="ghost host-remove" onClick={() => void removeAudio()} aria-label={`Remove audio from song ${songNumber(state, song.id)}`}>
               <Icon name="trash" size={18} />

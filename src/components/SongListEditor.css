@@ -82,3 +82,10 @@
 .import-problem { grid-column: 1 / -1; }
 .import-actions { display: flex; align-items: center; justify-content: flex-end; gap: 12px; }
 .import-actions > p { margin-right: auto; }
+.songs-tag--vocal { border-color: rgba(168, 85, 247, 0.7); color: var(--purple-lighter); }
+.import-kind { display: flex; align-items: center; gap: 10px; font-size: 16px; color: var(--text-soft); }
+.import-kind-btn {
+  min-height: 44px; padding: 0 16px; border-radius: 12px; font-size: 16px; font-weight: 700;
+  border: 1px solid rgba(255, 255, 255, 0.2); background: transparent; color: var(--text-soft);
+}
+.import-kind-btn.is-on { border: 2px solid var(--blue); background: rgba(56, 189, 248, 0.18); color: #fff; box-shadow: 0 0 16px rgba(56, 189, 248, 0.4); }

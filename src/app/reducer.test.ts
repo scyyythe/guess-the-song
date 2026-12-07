@@ -67,6 +67,26 @@ describe('editing the song list', () => {
   });
 });
 
+describe('vocal version', () => {
+  const vocal = { blobKey: 'v1', fileName: 'v.mp3', mime: 'audio/mpeg', durationSec: 200 };
+  it('attaches, keeps and removes a vocal version with its sync offset', () => {
+    let s = run([{ type: 'UPDATE_SONG', songId: '01', patch: { vocal, vocalOffsetSec: 1.5 } }]);
+    expect(s.songs[0]).toMatchObject({ vocal, vocalOffsetSec: 1.5 });
+    s = run([{ type: 'UPDATE_SONG', songId: '01', patch: { lyrics: ['a'] } }], s);
+    expect(s.songs[0].vocal).toEqual(vocal);
+    s = run([{ type: 'UPDATE_SONG', songId: '01', patch: { vocal: null, vocalOffsetSec: 0 } }], s);
+    expect(s.songs[0].vocal).toBeUndefined();
+    expect('vocalOffsetSec' in s.songs[0]).toBe(false);
+  });
+
+  it('survives a save and reload', () => {
+    const mem = new Map<string, string>();
+    const storage = { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => void mem.set(k, v) };
+    saveState(run([{ type: 'UPDATE_SONG', songId: '02', patch: { vocal, vocalOffsetSec: -0.8 } }]), storage);
+    expect(loadState(storage).songs[1]).toMatchObject({ vocal, vocalOffsetSec: -0.8 });
+  });
+});
+
 describe('players', () => {
   it('adds trimmed names with rotating colors', () => {
     const s = run([add('  Bea '), add('Joey'), add('Mika'), add('Paolo')]);

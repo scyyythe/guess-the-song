@@ -186,9 +186,10 @@ function SongRow({ song, number, onNotice }: { song: Song; number: string; onNot
   async function remove() {
     dispatch({ type: 'DELETE_SONG', songId: song.id });
     onNotice(`Deleted "${song.title}".`);
-    if (song.audio) {
-      forgetUrl(song.audio.blobKey);
-      await deleteAudio(song.audio.blobKey).catch(() => {});
+    for (const file of [song.audio, song.vocal]) {
+      if (!file) continue;
+      forgetUrl(file.blobKey);
+      await deleteAudio(file.blobKey).catch(() => {});
     }
   }
 
@@ -229,11 +230,12 @@ function SongRow({ song, number, onNotice }: { song: Song; number: string; onNot
       <span className="songs-tags">
         {played && <span className="songs-tag">Played</span>}
         {song.audio && <span className="songs-tag songs-tag--audio">Audio</span>}
+        {song.vocal && <span className="songs-tag songs-tag--vocal">Vocal</span>}
         {song.lyrics.length > 0 && <span className="songs-tag songs-tag--lyrics">Lyrics</span>}
       </span>
       {confirming ? (
         <span className="songs-confirm">
-          Delete{song.audio ? ' with its audio' : ''}?
+          Delete{song.audio || song.vocal ? ' with its audio' : ''}?
           <button type="button" className="ghost songs-danger" autoFocus onClick={() => void remove()}>
             Delete
           </button>

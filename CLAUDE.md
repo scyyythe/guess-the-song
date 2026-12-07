@@ -130,7 +130,8 @@ Requirements:
   - The best match must score at least 0.8 (exact match, small spelling differences such as "CHICKSILOG" → Chiksilog, or a longer title inside the name).
   - Each song gets at most one file.
   - A review list shows each file with its song: the host can change it, choose "Add as a new song" (with a suggested title) or "Skip". Two files on one song, or a bad new title, block the import.
-  - Importing stores each file in IndexedDB, reads its duration, replaces any older audio on that song, and creates the new songs. Clip starts stay at 0:00 until the host sets them in the Song library.
+  - A toggle says what the files are: **Karaoke tracks (no singing)** (the default; fills each song's main audio) or **Vocal versions (with singing)** (fills each song's optional vocal version, section 4.4).
+  - Importing stores each file in IndexedDB, reads its duration, replaces any older file in that slot on that song, and creates the new songs. Clip starts stay at 0:00 (and vocal sync at 0) until the host sets them in the Song library.
 - **Titles are hidden on the dashboard by default**, because the room sees that screen. Each row shows its number, a masked bar and the readiness dots. **Show titles** / **Hide titles** toggles them for the host; they are hidden again after every reload.
 - **Selection modes:** Random (default) or Manual.
   - Random picks uniformly from unplayed songs.
@@ -138,13 +139,14 @@ Requirements:
 - **No repeats:** played songs can't be picked again until reset. The dashboard shows "X of N played".
 - **Reset collection:** clears the played list (after a confirmation).
 - **Per-song settings (Song library, in the Host control panel):**
-  - **Audio file:** MP3, M4A or WAV (drop or browse). Stored in IndexedDB so it works offline; its duration is read on upload.
+  - **Karaoke track** (no singing): MP3, M4A or WAV (drop or browse). Stored in IndexedDB so it works offline; its duration is read on upload. Used for the Stage 1 clip, and in Stage 2 once the lyrics are hidden.
+  - **Vocal version** (with singing, optional): the same song with the singer's voice. It needs the karaoke track too. In Stage 2 it plays while the lyrics are shown (section 4.4). **Vocal sync (sec)** is how many seconds the karaoke track runs ahead of the vocal version (karaoke time = vocal time + sync; may be negative; at most ±600), for files that don't start at the same moment.
   - **Clip start** (m:ss) and **clip length** (seconds, default **30**) per song.
   - **Authorized lyrics:** pasted text, one lyric line per row (blank rows are ignored), or an attached **lyrics file** (`.lrc` or `.txt`) via **Attach lyrics file**.
     - Text is treated as **timed (LRC)** when it has at least as many `[mm:ss.xx]` rows as plain rows. Tag rows like `[ar:…]` and stamps with no text are skipped; a row with several stamps repeats the line; `[offset:±ms]` is honored (positive = earlier).
     - The library shows whether a song's lyrics are timed ("Timed · N lines follow the music") or plain ("N lines · you move the line"). Timed lyrics are shown back in the textarea as LRC.
     - Saving warns when timed lyrics run past the end of the uploaded track.
-  - **Save song** stores audio, clip settings and lyrics together.
+  - **Save song** stores the karaoke track, the vocal version, clip settings, vocal sync and lyrics together.
   - The library never preselects the song currently hidden in Stage 1, so its title can't leak to the room.
 - **Readiness indicators:** each song shows an Audio dot (blue) and a Lyrics dot (pink). Filled and glowing means uploaded; a hollow ring means missing.
 - A song with no audio can't be played; the host is warned. A song with no lyrics can still be played, but the lyrics area shows an empty state.
@@ -209,7 +211,12 @@ Also present: **Reset collection**, **End game & show winner**, **View scoreboar
 - **Current-line advance:**
   - Plain lyrics: the host moves the line (arrow keys, dock arrows, panel buttons).
   - Timed lyrics: while singing and the music plays, the current line follows the music automatically. When the music stops, the line stays where it is. The host can still move it by hand. A note under the panel says "Lyrics follow the music while it plays".
-- A status pill shows **Music playing** (green dot) or **Music stopped · sing from memory!** (amber). It appears only in the singing stage.
+- **Vocal version (music with lyrics):** when the song has a vocal version, both tracks play together during singing, kept in step (the vocal track is moved whenever it drifts more than 0.3 s from the karaoke track's time minus the vocal sync).
+  - While the lyrics panel is shown, the room hears the **vocal version**; the karaoke track runs muted underneath.
+  - **Hide lyrics** switches instantly to the **karaoke track** at the same point in the song, so the singer carries it alone; **Show lyrics** switches back to the vocals. Hiding single lines does not switch.
+  - Stop music stops both; Resume resyncs them. If the vocal version ends early or hasn't loaded yet, the karaoke track plays.
+  - The note under the lyrics panel adds "Vocals play while the lyrics show · Hide lyrics switches to the karaoke track".
+- A status pill shows **Music playing** (green dot) or **Music stopped · sing from memory!** (amber). It appears only in the singing stage. For a song with a vocal version it reads **Music playing · with vocals** or **Music playing · karaoke**.
 
 ### 4.5 Keyboard shortcuts (host)
 
@@ -274,7 +281,7 @@ All screens are 16:9 with 32–48px outer padding and the shared neon theme (sec
 ### 5.3 Singing Challenge (reveal + Stage 2)
 - **Header:** "STAGE 2 · SING IT" pill (pink), round label, the music status pill (singing stage only) and Exit game.
 - **Singer + song:** mic avatar (pink glow), "{Player} is on the mic", and the song title (≈56px, glowing).
-- **Lyrics panel:** karaoke display (section 4.4), or the "NO LYRICS!" state when hidden. With timed lyrics, the note "Lyrics follow the music while it plays" sits under it.
+- **Lyrics panel:** karaoke display (section 4.4), or the "NO LYRICS!" state when hidden. With timed lyrics, the note "Lyrics follow the music while it plays" sits under it; with a vocal version, "Vocals play while the lyrics show · Hide lyrics switches to the karaoke track".
 - **Right panel "Judge the performance"** (360px): the **+1** preset (blue glow when selected), a "Custom points" number input, **Award +N to {Player}** (blue), **View scoreboard** and **Next round** (purple). In the reveal stage a "Correct!" panel takes its place, with **START SINGING** and View scoreboard.
 - **Bottom dock:** a LYRICS group (Show lyrics, Hide lyrics, Reveal all, **Hide next line** as the primary pink button, Hide remaining, previous/next line arrows) and a MUSIC group (**Stop music** / Resume music, amber) plus All controls.
 
@@ -282,7 +289,7 @@ All screens are 16:9 with 32–48px outer padding and the shared neon theme (sec
 - **Header:** "Host control panel", subtitle "Everything the host needs, in one place. Opens over the stage; the room keeps seeing the game.", and **Back to stage**.
 - **Three control groups** (cards of 2-column icon buttons): **Music** (8, purple, Play is the primary), **Lyrics** (7 incl. previous/next line, pink, Hide next line is the primary), **Game** (Select player dropdown, Confirm answer as the primary, Start singing, Award, Next round, Restart round, Nobody got it; blue).
 - **Now playing card:** the title (or "Title hidden" during Stage 1), a progress bar, stat tiles Played (3 / 20) and Singer, "Play a specific song next…", and the buttons Cloud backup, Scoreboard, End game and Reset collection.
-- **Song library:** song selector (marks "(no audio)", "(no lyrics)", "(timed lyrics)"), the audio drop zone ("Drop an audio file or browse · MP3, M4A or WAV · set clip start time after upload"), Clip start (m:ss) and Clip length (sec), the authorized-lyrics textarea with **Attach lyrics file** and the timed/plain status, and **Save song**.
+- **Song library:** song selector (marks "(no audio)", "(no lyrics)", "(timed lyrics)", "(vocal)"), the karaoke drop zone ("Drop the karaoke track or browse · Karaoke track (no singing) · MP3, M4A or WAV"), the **Vocal version (with singing)** row ("Plays while the lyrics show · optional", with a remove button), Clip start (m:ss), Clip length (sec) and Vocal sync (sec), the authorized-lyrics textarea with **Attach lyrics file** and the timed/plain status, and **Save song**.
 - **Shortcuts card:** the table from section 4.5.
 
 ### 5.5 Player scoreboard
@@ -350,7 +357,9 @@ type SongAudio = { blobKey: string; fileName: string; mime: string; durationSec:
 type Song = {
   id: string;             // "01".."20" for the defaults, "song-…" for added songs; shown number = list position
   title: string;          // editable by the host
-  audio?: SongAudio;      // file itself lives in IndexedDB under blobKey
+  audio?: SongAudio;      // karaoke track (no singing); file itself lives in IndexedDB under blobKey
+  vocal?: SongAudio;      // optional vocal version (with singing), played in Stage 2 while the lyrics show
+  vocalOffsetSec?: number; // seconds the karaoke track runs ahead of the vocal version
   clipStartSec: number;   // default 0
   clipLengthSec: number;  // default 30
   lyrics: string[];       // host-provided, one entry per line; [] if none
@@ -429,6 +438,7 @@ src/
 - [x] The host can add, rename and delete songs; edits persist across a reload.
 - [x] Importing many audio files at once matches them to the right songs by file name.
 - [x] Audio upload + clip start/length + lyrics (plain or timed) persist across a page reload, offline.
+- [x] With a vocal version, Stage 2 plays the vocals while the lyrics show and switches to the karaoke track at the same point on Hide lyrics; the two tracks stay in sync.
 - [x] Random mode never repeats a song until all 20 are played. Reset collection clears this.
 - [x] Manual mode only offers unplayed songs.
 - [x] All 8 music controls behave as in section 4.3.

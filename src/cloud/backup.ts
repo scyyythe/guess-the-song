@@ -57,7 +57,10 @@ export async function pushBackup(userId: string, state: GameState): Promise<stri
 /** Audio files the game refers to: blobKey → mime type. */
 export function audioFiles(state: GameState): Map<string, string> {
   const files = new Map<string, string>();
-  for (const s of state.songs) if (s.audio) files.set(s.audio.blobKey, s.audio.mime);
+  for (const s of state.songs) {
+    if (s.audio) files.set(s.audio.blobKey, s.audio.mime);
+    if (s.vocal) files.set(s.vocal.blobKey, s.vocal.mime);
+  }
   return files;
 }
 

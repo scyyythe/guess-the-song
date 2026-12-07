@@ -3,6 +3,8 @@ import { createDefaultSongs, DEFAULT_CLIP_LENGTH_SEC } from '../data/songs';
 
 export type SongPatch = {
   audio?: SongAudio | null; // null removes the audio
+  vocal?: SongAudio | null; // null removes the vocal version
+  vocalOffsetSec?: number;
   clipStartSec?: number;
   clipLengthSec?: number;
   lyrics?: string[];
@@ -322,7 +324,7 @@ export function reducer(state: GameState, action: Action): GameState {
 
     // ----- song library -----
     case 'UPDATE_SONG': {
-      const { audio, lyricTimes, ...rest } = action.patch;
+      const { audio, vocal, lyricTimes, ...rest } = action.patch;
       return {
         ...state,
         songs: state.songs.map((s) => {
@@ -330,6 +332,9 @@ export function reducer(state: GameState, action: Action): GameState {
           const next: Song = { ...s, ...rest };
           if (audio === null) delete next.audio;
           else if (audio) next.audio = audio;
+          if (vocal === null) delete next.vocal;
+          else if (vocal) next.vocal = vocal;
+          if (!next.vocalOffsetSec) delete next.vocalOffsetSec;
           if (lyricTimes === null) delete next.lyricTimes;
           else if (lyricTimes) next.lyricTimes = lyricTimes;
           // Timings only make sense if there is one per line.

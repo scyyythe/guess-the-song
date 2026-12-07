@@ -29,6 +29,9 @@ export function ImportAudio({ files, onDone, onCancel }: { files: File[]; onDone
     return audioFiles.map((file, i) => ({ file, choice: matches[i] ?? NEW, newTitle: suggestTitle(file.name) }));
   });
   const [progress, setProgress] = useState<string>();
+  /** Karaoke tracks (no singing) fill each song's main audio; vocal versions fill the optional vocal track. */
+  const [kind, setKind] = useState<'karaoke' | 'vocal'>('karaoke');
+  const slot = kind === 'vocal' ? 'vocal' : 'audio';
 
   const update = (i: number, patch: Partial<Row>) => setRows((rs) => rs.map((r, k) => (k === i ? { ...r, ...patch } : r)));
 
@@ -64,8 +67,8 @@ export function ImportAudio({ files, onDone, onCancel }: { files: File[]; onDone
         dispatch({ type: 'ADD_SONG', id: songId, title: r.newTitle });
         added++;
       }
-      const old = state.songs.find((s) => s.id === songId)?.audio;
-      const blobKey = `song-${songId}-${Date.now()}-${done}`;
+      const old = state.songs.find((s) => s.id === songId)?.[slot];
+      const blobKey = `${kind === 'vocal' ? 'vocal' : 'song'}-${songId}-${Date.now()}-${done}`;
       const durationSec = await readDuration(r.file);
       await putAudio(blobKey, r.file);
       if (old) {
@@ -76,14 +79,16 @@ export function ImportAudio({ files, onDone, onCancel }: { files: File[]; onDone
       dispatch({
         type: 'UPDATE_SONG',
         songId,
-        patch: { audio: { blobKey, fileName: r.file.name, mime: r.file.type || 'audio/mpeg', durationSec } },
+        patch: { [slot]: { blobKey, fileName: r.file.name, mime: r.file.type || 'audio/mpeg', durationSec } },
       });
       done++;
     }
-    const parts = [`Imported ${done} audio file${done === 1 ? '' : 's'}`];
+    const parts = [`Imported ${done} ${kind === 'vocal' ? 'vocal version' : 'karaoke track'}${done === 1 ? '' : 's'}`];
     if (added) parts.push(`${added} as new song${added === 1 ? '' : 's'}`);
     if (replaced) parts.push(`${replaced} replacing older audio`);
-    onDone(`${parts.join(', ')}. Set each song's clip start in the song library.`);
+    onDone(
+      `${parts.join(', ')}. ${kind === 'vocal' ? "Check each song's vocal sync in the song library." : "Set each song's clip start in the song library."}`,
+    );
   }
 
   return (
@@ -92,6 +97,26 @@ export function ImportAudio({ files, onDone, onCancel }: { files: File[]; onDone
         {rows.length} audio file{rows.length === 1 ? '' : 's'} · Each file is matched to a song by its name. Check the matches, then import.
         {ignored > 0 && ` ${ignored} file${ignored === 1 ? ' was' : 's were'} skipped (only MP3, M4A and WAV).`}
       </p>
+      <div className="import-kind" role="radiogroup" aria-label="These files are">
+        <span>These files are:</span>
+        {(
+          [
+            ['karaoke', 'Karaoke tracks (no singing)'],
+            ['vocal', 'Vocal versions (with singing)'],
+          ] as const
+        ).map(([value, label]) => (
+          <button
+            key={value}
+            type="button"
+            role="radio"
+            aria-checked={kind === value}
+            className={`import-kind-btn${kind === value ? ' is-on' : ''}`}
+            onClick={() => setKind(value)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
       <ol className="songs-list import-list" aria-label="Files to import">
         {rows.map((r, i) => {
           const selectId = `import-${i}`;
@@ -114,7 +139,7 @@ export function ImportAudio({ files, onDone, onCancel }: { files: File[]; onDone
                 {state.songs.map((s) => (
                   <option key={s.id} value={s.id}>
                     {songNumber(state, s.id)} · {s.title}
-                    {s.audio ? ' (replace audio)' : ''}
+                    {s[slot] ? ` (replace ${kind === 'vocal' ? 'vocal' : 'audio'})` : ''}
                   </option>
                 ))}
                 <option value={NEW}>+ Add as a new song</option>

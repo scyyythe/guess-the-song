@@ -26,6 +26,10 @@ Tests: `npm test`
 2. For each song, choose it, drop in its audio file (MP3, M4A or WAV), set the
    clip start (for example `1:05`) and paste the lyrics you have the rights to use,
    one line per row. Then press **Save song**.
+   - Optional: add a **Vocal version (with singing)** of the song. In Stage 2 the room hears the
+     vocals while the lyrics are shown; **Hide lyrics** switches to the karaoke track at the same
+     point so the singer is on their own. If the two files don't start at the same moment, set
+     **Vocal sync (sec)**: how many seconds the karaoke track runs ahead of the vocal version.
 3. Files are stored in this browser (IndexedDB), so use the same browser on the
    same laptop at the party. The app ships with song titles only: no audio or lyrics.
 
@@ -39,6 +43,7 @@ To add many songs' audio at once, open **Edit songs → Import audio files** and
 (MP3, M4A or WAV). Each file is matched to a song by its name, for example
 `Heart - Alone (Karaoke Version).mp3` → Alone. Check the matches, change any that are wrong (or add a file
 as a new song), then press **Import**. Afterwards set each song's clip start in the Song library.
+Choose **Vocal versions (with singing)** at the top of the review to import vocal versions the same way.
 
 ## Cloud backup (optional, Supabase)
 

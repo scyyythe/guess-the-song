@@ -3,6 +3,7 @@ import { useDispatch, useGame } from '../app/GameContext';
 import { useUi } from '../app/UiContext';
 import { currentSong, MAX_POINTS, singer } from '../app/reducer';
 import { Icon } from '../components/Icon';
+import { useAudioInfo } from '../audio/AudioController';
 import { LyricsKaraoke } from '../components/LyricsKaraoke';
 import { MusicPill } from '../components/MusicPill';
 import { RoundLabel, ScreenHeader } from '../components/ScreenHeader';
@@ -22,6 +23,7 @@ export function SingChallenge() {
   const status = round.music.status;
   const hasAudio = Boolean(song.audio);
   const singing = round.stage === 'singing';
+  const { hasVocal, vocalsOn } = useAudioInfo();
 
   const total = song.lyrics.length;
   const times = song.lyricTimes;
@@ -42,7 +44,7 @@ export function SingChallenge() {
             </RoundLabel>
           </>
         }
-        right={singing ? <MusicPill status={status} /> : undefined}
+        right={singing ? <MusicPill status={status} vocals={hasVocal ? vocalsOn : undefined} /> : undefined}
       />
 
       <main className="sing-body">
@@ -64,7 +66,16 @@ export function SingChallenge() {
             sweepSec={sweepSec}
             sweepPaused={synced && (!singing || status !== 'playing')}
           />
-          {synced && <p className="sing-synced">Lyrics follow the music while it plays</p>}
+          {(synced || hasVocal) && (
+            <p className="sing-synced">
+              {[
+                synced && 'Lyrics follow the music while it plays',
+                hasVocal && 'Vocals play while the lyrics show · Hide lyrics switches to the karaoke track',
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            </p>
+          )}
         </section>
 
         {singing ? (

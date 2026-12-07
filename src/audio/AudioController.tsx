@@ -9,22 +9,34 @@ type AudioInfo = {
   elapsed: number;
   /** The file for the current song could not be loaded from this browser. */
   missingFile: boolean;
+  /** The song has a vocal version that can play in Stage 2. */
+  hasVocal: boolean;
+  /** The room is hearing the vocal version right now (lyrics shown while singing). */
+  vocalsOn: boolean;
 };
 
-const AudioCtx = createContext<AudioInfo>({ elapsed: 0, missingFile: false });
+const AudioCtx = createContext<AudioInfo>({ elapsed: 0, missingFile: false, hasVocal: false, vocalsOn: false });
 export const useAudioInfo = () => useContext(AudioCtx);
 
 /**
- * One <audio> element driven by state: status + cue (restart from clip start).
+ * The karaoke track: one <audio> element driven by state, status + cue (restart from clip start).
  * In Stage 1 the clip stops by itself after clipLengthSec.
+ *
+ * The vocal version: a second <audio> element that, in Stage 2, plays in step with the karaoke
+ * track (shifted by the song's vocal offset). Only one of the two is heard: the vocal version while
+ * the lyrics are shown, the karaoke track once the host hides them. Both keep running, so the
+ * switch is instant and lands on the same beat.
  */
 export function AudioController({ children }: { children: ReactNode }) {
   const state = useGame();
   const dispatch = useDispatch();
   const ref = useRef<HTMLAudioElement>(null);
+  const vocalRef = useRef<HTMLAudioElement>(null);
+  const [vocalUrl, setVocalUrl] = useState<string | null>(null);
+  const [vocalsOn, setVocalsOn] = useState(false);
   const handledCue = useRef<string>('');
   const [url, setUrl] = useState<string | null>(null);
-  const [info, setInfo] = useState<AudioInfo>({ elapsed: 0, missingFile: false });
+  const [info, setInfo] = useState<{ elapsed: number; missingFile: boolean }>({ elapsed: 0, missingFile: false });
 
   const song = currentSong(state);
   const round = state.round;
@@ -36,10 +48,74 @@ export function AudioController({ children }: { children: ReactNode }) {
   const stage = round?.stage;
   const lyricTimes = song?.lyricTimes;
   const currentLine = round?.lyrics.currentLine ?? 0;
+  const vocalKey = blobKey ? song?.vocal?.blobKey : undefined;
+  const vocalOffset = song?.vocalOffsetSec ?? 0;
+  const lyricsVisible = round?.lyrics.panelVisible ?? true;
 
   // A missing file can arrive later (restored from the cloud backup): load it again then.
   const [arrivals, setArrivals] = useState(0);
-  useEffect(() => onAudioStored((key) => key === blobKey && setArrivals((n) => n + 1)), [blobKey]);
+  useEffect(() => onAudioStored((key) => (key === blobKey || key === vocalKey) && setArrivals((n) => n + 1)), [blobKey, vocalKey]);
+
+  // Load the vocal version, if the song has one.
+  useEffect(() => {
+    let alive = true;
+    if (!vocalKey) {
+      setVocalUrl(null);
+      return;
+    }
+    audioUrl(vocalKey)
+      .then((u) => alive && setVocalUrl(u))
+      .catch(() => alive && setVocalUrl(null));
+    return () => {
+      alive = false;
+    };
+  }, [vocalKey, arrivals]);
+
+  useEffect(() => {
+    const v = vocalRef.current;
+    if (!v) return;
+    v.pause();
+    if (vocalUrl) v.src = vocalUrl;
+    else v.removeAttribute('src');
+  }, [vocalUrl]);
+
+  // Keep the vocal version in step with the karaoke track and pick which one the room hears.
+  useEffect(() => {
+    const a = ref.current;
+    const v = vocalRef.current;
+    if (!a || !v) return;
+    const sync = () => {
+      const target = a.currentTime - vocalOffset;
+      const usable =
+        Boolean(vocalUrl) &&
+        stage === 'singing' &&
+        !a.paused &&
+        target >= 0 &&
+        !(v.duration && target >= v.duration);
+      if (!usable) {
+        if (!v.paused) v.pause();
+        a.muted = false;
+        setVocalsOn(false);
+        return;
+      }
+      if (Math.abs(v.currentTime - target) > 0.3) v.currentTime = target;
+      if (v.paused) v.play().catch(() => {});
+      const vocals = lyricsVisible && v.readyState >= 3 && !v.paused;
+      a.muted = vocals;
+      v.muted = !vocals;
+      setVocalsOn(vocals);
+    };
+    sync();
+    const events = ['timeupdate', 'play', 'pause', 'seeked'] as const;
+    events.forEach((e) => a.addEventListener(e, sync));
+    v.addEventListener('playing', sync);
+    v.addEventListener('canplay', sync);
+    return () => {
+      events.forEach((e) => a.removeEventListener(e, sync));
+      v.removeEventListener('playing', sync);
+      v.removeEventListener('canplay', sync);
+    };
+  }, [vocalUrl, vocalOffset, stage, status, lyricsVisible, url]);
 
   // Load the current song's file.
   useEffect(() => {
@@ -122,8 +198,9 @@ export function AudioController({ children }: { children: ReactNode }) {
   }, [clipStart, clipLength, stage, status, lyricTimes, currentLine, dispatch]);
 
   return (
-    <AudioCtx.Provider value={info}>
+    <AudioCtx.Provider value={{ ...info, hasVocal: Boolean(vocalUrl), vocalsOn }}>
       <audio ref={ref} preload="auto" hidden />
+      <audio ref={vocalRef} preload="auto" hidden />
       {children}
     </AudioCtx.Provider>
   );
