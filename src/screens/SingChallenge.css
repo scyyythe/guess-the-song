@@ -26,3 +26,4 @@
 }
 .sing-next { min-height: 60px; font-size: 21px; }
 .dock-divider { width: 1px; align-self: stretch; margin: 4px 4px; background: rgba(255, 255, 255, 0.15); }
+.sing-synced { margin: -4px 0 0; font-size: 16px; color: var(--muted); }

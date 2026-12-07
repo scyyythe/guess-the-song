@@ -3,7 +3,7 @@ import { useDispatch, useGame } from '../app/GameContext';
 import { useUi } from '../app/UiContext';
 import { currentSong, singer, titleRevealed, unplayedSongs, type Action } from '../app/reducer';
 import { deleteAudio, forgetUrl, putAudio, readDuration } from '../app/audioStore';
-import { formatTime, parseLyrics, parseTime } from '../app/format';
+import { formatTime, parseLyricsInput, parseTime, toLrc } from '../app/format';
 import { SHORTCUTS } from '../app/shortcuts';
 import { useAudioInfo } from '../audio/AudioController';
 import { Icon, type IconName } from '../components/Icon';
@@ -306,7 +306,7 @@ const isAudioFile = (f: File) => /\.(mp3|m4a|wav)$/i.test(f.name);
 function SongLibrary() {
   const state = useGame();
   const dispatch = useDispatch();
-  const ids = { song: useId(), start: useId(), length: useId(), lyrics: useId(), file: useId() };
+  const ids = { song: useId(), start: useId(), length: useId(), lyrics: useId(), file: useId(), lyricsFile: useId() };
   // Never open on the song in Stage 1: its title must stay hidden from the room.
   const [songId, setSongId] = useState(() => {
     const secret = state.phase === 'playing' && !titleRevealed(state) ? state.round?.songId : undefined;
@@ -324,6 +324,7 @@ function SongLibrary() {
   const [busy, setBusy] = useState(false);
   const [dragging, setDragging] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
+  const lyricsInput = useRef<HTMLInputElement>(null);
 
   // Load the chosen song into the form.
   useEffect(() => {
@@ -331,7 +332,8 @@ function SongLibrary() {
     setFileDuration(0);
     setStart(formatTime(song.clipStartSec));
     setLength(String(song.clipLengthSec));
-    setLyricsText(song.lyrics.join('\n'));
+    setLyricsText(song.lyricTimes ? toLrc(song.lyrics, song.lyricTimes) : song.lyrics.join('\n'));
+    if (lyricsInput.current) lyricsInput.current.value = '';
     setMessage(null);
     if (fileInput.current) fileInput.current.value = '';
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -364,6 +366,7 @@ function SongLibrary() {
     if (duration > 0 && clipStart >= duration) {
       return setMessage({ tone: 'error', text: `Clip start must be before the end of the track (${formatTime(duration)}).` });
     }
+    const parsed = parseLyricsInput(lyricsText);
     setBusy(true);
     try {
       let audio = undefined;
@@ -379,11 +382,22 @@ function SongLibrary() {
       dispatch({
         type: 'UPDATE_SONG',
         songId: song.id,
-        patch: { audio, clipStartSec: clipStart, clipLengthSec: Math.round(clipLength), lyrics: parseLyrics(lyricsText) },
+        patch: {
+          audio,
+          clipStartSec: clipStart,
+          clipLengthSec: Math.round(clipLength),
+          lyrics: parsed.lines,
+          lyricTimes: parsed.times ?? null,
+        },
       });
       setFile(null);
       if (fileInput.current) fileInput.current.value = '';
-      setMessage({ tone: 'ok', text: `Saved song ${song.id}.` });
+      const lastTime = parsed.times?.[parsed.times.length - 1] ?? 0;
+      setMessage(
+        duration > 0 && lastTime > duration
+          ? { tone: 'error', text: `Saved, but the lyrics run past the end of the track (${formatTime(duration)}). Is it the right file?` }
+          : { tone: 'ok', text: `Saved song ${song.id}${parsed.times ? ' with timed lyrics' : ''}.` },
+      );
     } catch {
       setMessage({ tone: 'error', text: 'Could not store the audio file in this browser. Is storage full?' });
     } finally {
@@ -399,7 +413,25 @@ function SongLibrary() {
     setMessage({ tone: 'ok', text: `Removed the audio from song ${song.id}.` });
   };
 
-  const lineCount = parseLyrics(lyricsText).length;
+  const parsedNow = parseLyricsInput(lyricsText);
+  const lineCount = parsedNow.lines.length;
+  const timed = Boolean(parsedNow.times);
+
+  const takeLyricsFile = async (f: File | undefined) => {
+    if (!f) return;
+    if (!/\.(lrc|txt)$/i.test(f.name)) {
+      setMessage({ tone: 'error', text: 'Use an .lrc (timed) or .txt lyrics file.' });
+      return;
+    }
+    setLyricsText(await f.text());
+    const p = parseLyricsInput(await f.text());
+    setMessage({
+      tone: 'ok',
+      text: p.times
+        ? `Loaded ${p.lines.length} timed lines from ${f.name}. Press Save song.`
+        : `Loaded ${p.lines.length} lines from ${f.name} (no timings). Press Save song.`,
+    });
+  };
 
   return (
     <section className="host-card host-card--blue host-library" aria-labelledby="lib-title">
@@ -414,7 +446,7 @@ function SongLibrary() {
               <option key={s.id} value={s.id}>
                 {s.id} · {s.title}
                 {s.audio ? '' : ' (no audio)'}
-                {s.lyrics.length ? '' : ' (no lyrics)'}
+                {s.lyrics.length ? (s.lyricTimes ? ' (timed lyrics)' : '') : ' (no lyrics)'}
               </option>
             ))}
           </select>
@@ -474,13 +506,32 @@ function SongLibrary() {
 
       <div className="host-lib-col">
         <div className="host-field host-field--grow">
-          <label htmlFor={ids.lyrics}>
-            Authorized lyrics · one line per row{lineCount ? ` · ${lineCount} lines` : ''}
-          </label>
+          <label htmlFor={ids.lyrics}>Authorized lyrics · one line per row</label>
+          <div className="host-lyrics-file">
+            <label htmlFor={ids.lyricsFile} className="host-attach">
+              <Icon name="upload" size={18} />
+              Attach lyrics file
+              <input
+                ref={lyricsInput}
+                id={ids.lyricsFile}
+                type="file"
+                accept=".lrc,.txt,text/plain"
+                className="visually-hidden"
+                onChange={(e) => void takeLyricsFile(e.target.files?.[0])}
+              />
+            </label>
+            <span className={`host-lyrics-mode${timed ? ' is-timed' : ''}`}>
+              {lineCount === 0
+                ? '.lrc keeps lines in time with the music'
+                : timed
+                  ? `Timed · ${lineCount} lines follow the music`
+                  : `${lineCount} lines · you move the line`}
+            </span>
+          </div>
           <textarea
             id={ids.lyrics}
             className="host-textarea"
-            placeholder="Paste the lyrics you have the rights to use…"
+            placeholder={'Paste the lyrics you have the rights to use…\nTimed lines work too: [00:12.50] first line'}
             value={lyricsText}
             onChange={(e) => setLyricsText(e.target.value)}
           />

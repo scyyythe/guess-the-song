@@ -7,10 +7,14 @@ type Props = {
   currentLine: number;
   hiddenLines: number[];
   panelVisible: boolean;
+  /** Seconds the pink sweep takes across the current line. */
+  sweepSec?: number;
+  /** Freeze the sweep (timed lyrics while the music is stopped). */
+  sweepPaused?: boolean;
 };
 
 /** Karaoke-style lyrics: numbered lines, a glowing current line, hidden-line placeholders. */
-export function LyricsKaraoke({ lines, currentLine, hiddenLines, panelVisible }: Props) {
+export function LyricsKaraoke({ lines, currentLine, hiddenLines, panelVisible, sweepSec = 6, sweepPaused = false }: Props) {
   if (!panelVisible) {
     return (
       <div className="karaoke karaoke--empty" role="status">
@@ -49,7 +53,15 @@ export function LyricsKaraoke({ lines, currentLine, hiddenLines, panelVisible }:
                 hidden
               </span>
             ) : (
-              <span key={when === 'current' ? `cur-${i}` : undefined} className="karaoke-text">
+              <span
+                key={when === 'current' ? `cur-${i}` : undefined}
+                className="karaoke-text"
+                style={
+                  when === 'current'
+                    ? { animationDuration: `${sweepSec}s`, animationPlayState: sweepPaused ? 'paused' : 'running' }
+                    : undefined
+                }
+              >
                 {text}
               </span>
             )}

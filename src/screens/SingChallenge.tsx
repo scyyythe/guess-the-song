@@ -24,6 +24,11 @@ export function SingChallenge() {
   const singing = round.stage === 'singing';
 
   const total = song.lyrics.length;
+  const times = song.lyricTimes;
+  const synced = Boolean(times?.length);
+  const sweepSec = synced
+    ? Math.max(1, (times![lyrics.currentLine + 1] ?? times![lyrics.currentLine] + 4) - times![lyrics.currentLine])
+    : 6;
   const canHideNext = lyrics.panelVisible && song.lyrics.some((_, i) => i > lyrics.currentLine && !lyrics.hiddenLines.includes(i));
 
   return (
@@ -56,7 +61,10 @@ export function SingChallenge() {
             currentLine={lyrics.currentLine}
             hiddenLines={lyrics.hiddenLines}
             panelVisible={lyrics.panelVisible}
+            sweepSec={sweepSec}
+            sweepPaused={synced && (!singing || status !== 'playing')}
           />
+          {synced && <p className="sing-synced">Lyrics follow the music while it plays</p>}
         </section>
 
         {singing ? (

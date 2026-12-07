@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
 import { useDispatch, useGame } from '../app/GameContext';
 import { audioUrl } from '../app/audioStore';
 import { currentSong } from '../app/reducer';
+import { lineAt } from '../app/format';
 
 type AudioInfo = {
   /** Seconds since the clip start (can pass the clip length during Stage 2). */
@@ -33,6 +34,8 @@ export function AudioController({ children }: { children: ReactNode }) {
   const clipStart = song?.clipStartSec ?? 0;
   const clipLength = song?.clipLengthSec ?? 30;
   const stage = round?.stage;
+  const lyricTimes = song?.lyricTimes;
+  const currentLine = round?.lyrics.currentLine ?? 0;
 
   // Load the current song's file.
   useEffect(() => {
@@ -99,6 +102,11 @@ export function AudioController({ children }: { children: ReactNode }) {
       const elapsed = Math.max(0, a.currentTime - clipStart);
       setInfo((i) => (Math.abs(i.elapsed - elapsed) < 0.05 ? i : { ...i, elapsed }));
       if (stage === 'guessing' && status === 'playing' && elapsed >= clipLength) dispatch({ type: 'CLIP_ENDED' });
+      // Timed lyrics: the highlighted line follows the music while it plays.
+      if (stage === 'singing' && status === 'playing' && lyricTimes?.length) {
+        const line = lineAt(lyricTimes, a.currentTime);
+        if (line !== currentLine) dispatch({ type: 'SET_LINE', line });
+      }
     };
     const onEnded = () => dispatch({ type: 'CLIP_ENDED' });
     a.addEventListener('timeupdate', onTime);
@@ -107,7 +115,7 @@ export function AudioController({ children }: { children: ReactNode }) {
       a.removeEventListener('timeupdate', onTime);
       a.removeEventListener('ended', onEnded);
     };
-  }, [clipStart, clipLength, stage, status, dispatch]);
+  }, [clipStart, clipLength, stage, status, lyricTimes, currentLine, dispatch]);
 
   return (
     <AudioCtx.Provider value={info}>

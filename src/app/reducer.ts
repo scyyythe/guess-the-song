@@ -6,6 +6,7 @@ export type SongPatch = {
   clipStartSec?: number;
   clipLengthSec?: number;
   lyrics?: string[];
+  lyricTimes?: number[] | null; // null removes the timing
 };
 
 /** `rand` is a number in [0, 1), passed in so the reducer stays pure. */
@@ -51,7 +52,9 @@ export type Action =
   | { type: 'HIDE_NEXT_LINE' }
   | { type: 'HIDE_REMAINING' }
   | { type: 'NEXT_LINE' }
-  | { type: 'PREV_LINE' };
+  | { type: 'PREV_LINE' }
+  /** Timed lyrics: the line the music has reached. */
+  | { type: 'SET_LINE'; line: number };
 
 export const MAX_NAME_LENGTH = 24;
 export const MAX_POINTS = 100;
@@ -253,7 +256,7 @@ export function reducer(state: GameState, action: Action): GameState {
 
     // ----- song library -----
     case 'UPDATE_SONG': {
-      const { audio, ...rest } = action.patch;
+      const { audio, lyricTimes, ...rest } = action.patch;
       return {
         ...state,
         songs: state.songs.map((s) => {
@@ -261,6 +264,10 @@ export function reducer(state: GameState, action: Action): GameState {
           const next: Song = { ...s, ...rest };
           if (audio === null) delete next.audio;
           else if (audio) next.audio = audio;
+          if (lyricTimes === null) delete next.lyricTimes;
+          else if (lyricTimes) next.lyricTimes = lyricTimes;
+          // Timings only make sense if there is one per line.
+          if (next.lyricTimes && next.lyricTimes.length !== next.lyrics.length) delete next.lyricTimes;
           next.clipStartSec = Math.max(0, next.clipStartSec);
           next.clipLengthSec = Math.max(5, next.clipLengthSec);
           return next;
@@ -434,6 +441,13 @@ export function reducer(state: GameState, action: Action): GameState {
       if (!lyricsStage(state)) return state;
       const total = currentSong(state)?.lyrics.length ?? 0;
       return withLyrics(state, { currentLine: Math.min(Math.max(0, total - 1), round!.lyrics.currentLine + 1) });
+    }
+
+    case 'SET_LINE': {
+      if (!lyricsStage(state)) return state;
+      const total = currentSong(state)?.lyrics.length ?? 0;
+      const line = Math.min(Math.max(0, total - 1), Math.max(0, Math.floor(action.line)));
+      return line === round!.lyrics.currentLine ? state : withLyrics(state, { currentLine: line });
     }
 
     case 'PREV_LINE':

@@ -7,6 +7,8 @@ export type Song = {
   clipStartSec: number;
   clipLengthSec: number;
   lyrics: string[]; // host-provided, one entry per line; [] if none
+  /** Start time (seconds in the track) of each lyric line, from a timed (LRC) lyrics file. */
+  lyricTimes?: number[];
 };
 
 export type ColorIndex = 0 | 1 | 2;

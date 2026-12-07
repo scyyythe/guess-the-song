@@ -98,3 +98,15 @@
 }
 .host-shortcuts dd { line-height: 1.25; }
 .host-card { min-height: 0; }
+
+.host-lyrics-file { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.host-attach {
+  flex: none; height: 40px; padding: 0 14px; border-radius: 10px; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 8px;
+  border: 1px solid rgba(244, 114, 182, 0.6); color: var(--pink-lighter) !important;
+  font-size: 16px !important; font-weight: 700;
+}
+.host-attach:hover { background: rgba(244, 114, 182, 0.12); }
+.host-attach:focus-within { outline: 3px solid var(--blue-light); outline-offset: 2px; }
+.host-lyrics-mode { min-width: 0; font-size: 15px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.host-lyrics-mode.is-timed { color: #bbf7d0; font-weight: 600; }
