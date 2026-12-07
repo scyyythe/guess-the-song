@@ -14,6 +14,17 @@
 .karaoke-big--soft { font-size: 38px; }
 .karaoke-hint { font-size: 26px; color: var(--text-soft); }
 
+.karaoke--single { align-items: center; gap: 22px; padding: 30px 56px; }
+.karaoke-list { list-style: none; margin: 0; padding: 0; width: 100%; display: flex; justify-content: center; }
+.karaoke--single .karaoke-line { justify-content: center; gap: 24px; max-width: 100%; }
+.karaoke--single .karaoke-num { width: auto; font-size: 22px; }
+.karaoke--single .karaoke-line--current .karaoke-text {
+  font-size: 60px; line-height: 1.25; text-align: center; overflow-wrap: anywhere;
+}
+.karaoke--single .karaoke-hidden { font-size: 30px; }
+.karaoke--single .karaoke-bars > span { height: 20px; border-radius: 10px; }
+.karaoke-count { margin: 0; font-size: 18px; color: var(--muted); }
+
 .karaoke-line { display: flex; align-items: center; gap: 18px; min-height: 46px; }
 .karaoke-num { width: 30px; flex: none; font-family: var(--font-display); font-size: 16px; color: var(--dim); }
 .karaoke-text { font-weight: 700; font-size: 30px; line-height: 1.2; }

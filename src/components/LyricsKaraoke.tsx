@@ -1,7 +1,5 @@
 import './LyricsKaraoke.css';
 
-const WINDOW = 7;
-
 type Props = {
   lines: string[];
   currentLine: number;
@@ -13,7 +11,7 @@ type Props = {
   sweepPaused?: boolean;
 };
 
-/** Karaoke-style lyrics: numbered lines, a glowing current line, hidden-line placeholders. */
+/** Karaoke-style lyrics: one glowing line at a time, or a placeholder when that line is hidden. */
 export function LyricsKaraoke({ lines, currentLine, hiddenLines, panelVisible, sweepSec = 6, sweepPaused = false }: Props) {
   if (!panelVisible) {
     return (
@@ -32,42 +30,38 @@ export function LyricsKaraoke({ lines, currentLine, hiddenLines, panelVisible, s
     );
   }
 
-  const start = Math.max(0, Math.min(currentLine - 2, lines.length - WINDOW));
-  const shown = lines.slice(start, start + WINDOW).map((text, k) => ({ text, i: start + k }));
+  // Only the current line is on screen; the singer never sees what comes next.
+  const i = Math.min(Math.max(0, currentLine), lines.length - 1);
+  const hidden = hiddenLines.includes(i);
 
   return (
-    <ol className="karaoke" aria-label="Lyrics">
-      {shown.map(({ text, i }) => {
-        const hidden = hiddenLines.includes(i);
-        const when = i === currentLine ? 'current' : i < currentLine ? 'past' : 'next';
-        return (
-          <li key={i} className={`karaoke-line karaoke-line--${when}`} aria-current={when === 'current' ? 'true' : undefined}>
-            <span className="karaoke-num">{String(i + 1).padStart(2, '0')}</span>
-            {hidden ? (
-              <span className="karaoke-hidden">
-                <span className="karaoke-bars" aria-hidden="true">
-                  <span style={{ width: 90 }} />
-                  <span style={{ width: 140 }} />
-                  <span style={{ width: 70 }} />
-                </span>
-                hidden
+    <div className="karaoke karaoke--single">
+      <ol className="karaoke-list" aria-label="Lyrics">
+        <li key={i} value={i + 1} className="karaoke-line karaoke-line--current" aria-current="true">
+          <span className="karaoke-num">{String(i + 1).padStart(2, '0')}</span>
+          {hidden ? (
+            <span className="karaoke-hidden">
+              <span className="karaoke-bars" aria-hidden="true">
+                <span style={{ width: 120 }} />
+                <span style={{ width: 190 }} />
+                <span style={{ width: 90 }} />
               </span>
-            ) : (
-              <span
-                key={when === 'current' ? `cur-${i}` : undefined}
-                className="karaoke-text"
-                style={
-                  when === 'current'
-                    ? { animationDuration: `${sweepSec}s`, animationPlayState: sweepPaused ? 'paused' : 'running' }
-                    : undefined
-                }
-              >
-                {text}
-              </span>
-            )}
-          </li>
-        );
-      })}
-    </ol>
+              hidden
+            </span>
+          ) : (
+            <span
+              key={`cur-${i}`}
+              className="karaoke-text"
+              style={{ animationDuration: `${sweepSec}s`, animationPlayState: sweepPaused ? 'paused' : 'running' }}
+            >
+              {lines[i]}
+            </span>
+          )}
+        </li>
+      </ol>
+      <p className="karaoke-count">
+        Line {i + 1} of {lines.length}
+      </p>
+    </div>
   );
 }

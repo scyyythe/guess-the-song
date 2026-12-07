@@ -193,12 +193,11 @@ Also present: **Reset collection**, **End game & show winner**, **View scoreboar
 
 ### 4.4 Lyrics display (karaoke)
 
-- Lines are numbered (01, 02, …) and shown in a large, readable karaoke style.
-- **Current line:** bigger (≈40px at 1600w), white, with a pink fill sweeping left to right to show progress, plus a soft pink glow.
+- **One line at a time:** only the current line is on screen, centered and large (≈60px at 1600w, wrapping if long), with its number (01, 02, …) and a "Line N of M" counter under it. Past and upcoming lines are never shown.
+- **Current line:** white, with a pink fill sweeping left to right to show progress, plus a soft pink glow.
   - With **timed lyrics**, the sweep lasts as long as the line is sung, and pauses when the music isn't playing.
   - With plain lyrics, the sweep uses a default pace (about 6 seconds).
-- **Upcoming lines:** ≈30px, light lavender (#E9D5FF). **Past lines:** ≈30px, muted (#8E82B8).
-- **Hidden lines:** replaced by three rounded placeholder bars plus the word "hidden", so the singer sees that a line exists but not its words.
+- **Hidden lines:** when the current line is hidden, three rounded placeholder bars plus the word "hidden" take its place, so the singer knows a line is due but not its words. Hide next line / Hide remaining hide upcoming lines in advance.
 - **Current-line advance:**
   - Plain lyrics: the host moves the line (arrow keys, dock arrows, panel buttons).
   - Timed lyrics: while singing and the music plays, the current line follows the music automatically. When the music stops, the line stays where it is. The host can still move it by hand. A note under the panel says "Lyrics follow the music while it plays".
