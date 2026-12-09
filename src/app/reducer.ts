@@ -1,12 +1,11 @@
 import type { ColorIndex, GameState, Player, Round, SelectionMode, Song, SongAudio } from './types';
-import { createDefaultSongs, DEFAULT_CLIP_LENGTH_SEC } from '../data/songs';
+import { createDefaultSongs } from '../data/songs';
 
 export type SongPatch = {
   audio?: SongAudio | null; // null removes the audio
   vocal?: SongAudio | null; // null removes the vocal version
   vocalOffsetSec?: number;
   clipStartSec?: number;
-  clipLengthSec?: number;
   lyrics?: string[];
   lyricTimes?: number[] | null; // null removes the timing
 };
@@ -267,7 +266,7 @@ export function reducer(state: GameState, action: Action): GameState {
         ...state,
         songs: [
           ...state.songs,
-          { id: action.id, title: action.title.trim(), clipStartSec: 0, clipLengthSec: DEFAULT_CLIP_LENGTH_SEC, lyrics: [] },
+          { id: action.id, title: action.title.trim(), clipStartSec: 0, lyrics: [] },
         ],
       };
     }
@@ -340,7 +339,6 @@ export function reducer(state: GameState, action: Action): GameState {
           // Timings only make sense if there is one per line.
           if (next.lyricTimes && next.lyricTimes.length !== next.lyrics.length) delete next.lyricTimes;
           next.clipStartSec = Math.max(0, next.clipStartSec);
-          next.clipLengthSec = Math.max(5, next.clipLengthSec);
           return next;
         }),
       };

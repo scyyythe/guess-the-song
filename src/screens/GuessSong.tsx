@@ -15,10 +15,11 @@ export function GuessSong() {
   const dispatch = useDispatch();
   const round = state.round!;
   const song = currentSong(state)!;
-  const { elapsed, missingFile } = useAudioInfo();
+  const { elapsed, duration, missingFile } = useAudioInfo();
   const playing = round.music.status === 'playing';
-  const clip = song.clipLengthSec;
-  const shown = Math.min(elapsed, clip);
+  // The whole song plays, from its start point to the end.
+  const total = Math.max(0, (duration || song.audio?.durationSec || 0) - song.clipStartSec);
+  const shown = total ? Math.min(elapsed, total) : elapsed;
 
   let warning: string | null = null;
   if (!song.audio) warning = 'No audio uploaded for this song yet. Add it in All controls › Song library, or skip with Next.';
@@ -57,10 +58,10 @@ export function GuessSong() {
             <div className="progress-track">
               <div
                 className="progress-fill"
-                style={{ width: `${(shown / clip) * 100}%`, background: 'var(--blue)', boxShadow: '0 0 12px var(--blue)' }}
+                style={{ width: `${total ? (shown / total) * 100 : 0}%`, background: 'var(--blue)', boxShadow: '0 0 12px var(--blue)' }}
               />
             </div>
-            <span>{formatTime(clip)} clip</span>
+            <span>{total ? formatTime(total) : '–:––'}</span>
           </div>
         </section>
 

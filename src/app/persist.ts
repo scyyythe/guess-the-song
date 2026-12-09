@@ -1,5 +1,5 @@
 import type { GameState, Round, Song } from './types';
-import { DEFAULT_CLIP_LENGTH_SEC, DEFAULT_TITLES, defaultSongId, LEGACY_DEFAULT_TITLES } from '../data/songs';
+import { DEFAULT_TITLES, defaultSongId, LEGACY_DEFAULT_TITLES } from '../data/songs';
 import { createInitialState } from './reducer';
 
 const KEY = 'gtss.state.v1';
@@ -79,7 +79,7 @@ export function upgradeLegacyList(songs: Song[]): Song[] {
   const titles = new Set(upgraded.map((s) => s.title.toLowerCase()));
   DEFAULT_TITLES.slice(songs.length).forEach((title, k) => {
     if (titles.has(title.toLowerCase())) return;
-    upgraded.push({ id: defaultSongId(songs.length + k), title, clipStartSec: 0, clipLengthSec: DEFAULT_CLIP_LENGTH_SEC, lyrics: [] });
+    upgraded.push({ id: defaultSongId(songs.length + k), title, clipStartSec: 0, lyrics: [] });
   });
   return upgraded;
 }
@@ -102,7 +102,6 @@ function normalizeSongs(saved: unknown, defaults: Song[]): Song[] {
       ...(raw.vocal ? { vocal: raw.vocal } : {}),
       ...(typeof raw.vocalOffsetSec === 'number' && raw.vocalOffsetSec ? { vocalOffsetSec: raw.vocalOffsetSec } : {}),
       clipStartSec: typeof raw.clipStartSec === 'number' ? raw.clipStartSec : 0,
-      clipLengthSec: typeof raw.clipLengthSec === 'number' ? raw.clipLengthSec : DEFAULT_CLIP_LENGTH_SEC,
       lyrics: Array.isArray(raw.lyrics) ? raw.lyrics.filter((l): l is string => typeof l === 'string') : [],
       ...(Array.isArray(raw.lyricTimes) && raw.lyricTimes.length === raw.lyrics?.length ? { lyricTimes: raw.lyricTimes } : {}),
     });

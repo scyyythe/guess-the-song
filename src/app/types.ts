@@ -10,7 +10,6 @@ export type Song = {
   /** Seconds the karaoke track runs ahead of the vocal version (karaoke time = vocal time + offset). */
   vocalOffsetSec?: number;
   clipStartSec: number;
-  clipLengthSec: number;
   lyrics: string[]; // host-provided, one entry per line; [] if none
   /** Start time (seconds in the track) of each lyric line, from a timed (LRC) lyrics file. */
   lyricTimes?: number[];

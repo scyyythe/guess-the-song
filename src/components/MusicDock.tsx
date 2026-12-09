@@ -42,7 +42,7 @@ export function MusicDock() {
         >
           <Icon name="prev" />
         </button>
-        <button type="button" className="icon-btn" aria-label="Replay clip" disabled={!hasAudio} onClick={() => dispatch({ type: 'REPLAY' })}>
+        <button type="button" className="icon-btn" aria-label="Replay song" disabled={!hasAudio} onClick={() => dispatch({ type: 'REPLAY' })}>
           <Icon name="replay" />
         </button>
         <button

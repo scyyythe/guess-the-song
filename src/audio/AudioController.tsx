@@ -5,8 +5,10 @@ import { currentSong } from '../app/reducer';
 import { lineAt } from '../app/format';
 
 type AudioInfo = {
-  /** Seconds since the clip start (can pass the clip length during Stage 2). */
+  /** Seconds since the start point (clip start). */
   elapsed: number;
+  /** Length of the current song's track in seconds (0 until known). */
+  duration: number;
   /** The file for the current song could not be loaded from this browser. */
   missingFile: boolean;
   /** The song has a vocal version that can play in Stage 2. */
@@ -17,12 +19,12 @@ type AudioInfo = {
   blankSilent: boolean;
 };
 
-const AudioCtx = createContext<AudioInfo>({ elapsed: 0, missingFile: false, hasVocal: false, vocalsOn: false, blankSilent: false });
+const AudioCtx = createContext<AudioInfo>({ elapsed: 0, duration: 0, missingFile: false, hasVocal: false, vocalsOn: false, blankSilent: false });
 export const useAudioInfo = () => useContext(AudioCtx);
 
 /**
- * The karaoke track: one <audio> element driven by state, status + cue (restart from clip start).
- * In Stage 1 the clip stops by itself after clipLengthSec.
+ * The karaoke track: one <audio> element driven by state, status + cue (restart from the start point).
+ * It plays the whole song from the start point to the end, in both stages.
  *
  * The vocal version: a second <audio> element that, in Stage 2, plays in step with the karaoke
  * track (shifted by the song's vocal offset). Only one of the two is heard: the vocal version while
@@ -41,7 +43,7 @@ export function AudioController({ children }: { children: ReactNode }) {
   const [vocalsOn, setVocalsOn] = useState(false);
   const handledCue = useRef<string>('');
   const [url, setUrl] = useState<string | null>(null);
-  const [info, setInfo] = useState<{ elapsed: number; missingFile: boolean }>({ elapsed: 0, missingFile: false });
+  const [info, setInfo] = useState<{ elapsed: number; duration: number; missingFile: boolean }>({ elapsed: 0, duration: 0, missingFile: false });
 
   const song = currentSong(state);
   const round = state.round;
@@ -49,7 +51,6 @@ export function AudioController({ children }: { children: ReactNode }) {
   const status = state.phase === 'playing' ? (round?.music.status ?? 'stopped') : 'stopped';
   const cueKey = `${round?.songId}:${round?.number}:${round?.music.cue}`;
   const clipStart = song?.clipStartSec ?? 0;
-  const clipLength = song?.clipLengthSec ?? 30;
   const stage = round?.stage;
   const lyricTimes = song?.lyricTimes;
   const currentLine = round?.lyrics.currentLine ?? 0;
@@ -130,7 +131,7 @@ export function AudioController({ children }: { children: ReactNode }) {
   // Load the current song's file.
   useEffect(() => {
     let alive = true;
-    setInfo({ elapsed: 0, missingFile: false });
+    setInfo({ elapsed: 0, duration: 0, missingFile: false });
     if (!blobKey) {
       setUrl(null);
       return;
@@ -184,14 +185,13 @@ export function AudioController({ children }: { children: ReactNode }) {
     }
   }, [url, status, cueKey, clipStart, dispatch]);
 
-  // Track progress; stop at the end of the clip during Stage 1.
+  // Track progress; the song plays through to its end.
   useEffect(() => {
     const a = ref.current;
     if (!a) return;
     const onTime = () => {
       const elapsed = Math.max(0, a.currentTime - clipStart);
       setInfo((i) => (Math.abs(i.elapsed - elapsed) < 0.05 ? i : { ...i, elapsed }));
-      if (stage === 'guessing' && status === 'playing' && elapsed >= clipLength) dispatch({ type: 'CLIP_ENDED' });
       // Timed lyrics: the highlighted line follows the music while it plays.
       if (stage === 'singing' && status === 'playing' && lyricTimes?.length) {
         const line = lineAt(lyricTimes, a.currentTime);
@@ -199,6 +199,13 @@ export function AudioController({ children }: { children: ReactNode }) {
       }
     };
     const onEnded = () => dispatch({ type: 'CLIP_ENDED' });
+    const onMeta = () => {
+      const duration = Number.isFinite(a.duration) ? a.duration : 0;
+      setInfo((i) => (i.duration === duration ? i : { ...i, duration }));
+    };
+    onMeta();
+    a.addEventListener('loadedmetadata', onMeta);
+    a.addEventListener('durationchange', onMeta);
     a.addEventListener('timeupdate', onTime);
     a.addEventListener('ended', onEnded);
     // timeupdate fires only about 4 times a second: check more often so lines (and blanks) start on time.
@@ -206,9 +213,11 @@ export function AudioController({ children }: { children: ReactNode }) {
     return () => {
       a.removeEventListener('timeupdate', onTime);
       a.removeEventListener('ended', onEnded);
+      a.removeEventListener('loadedmetadata', onMeta);
+      a.removeEventListener('durationchange', onMeta);
       window.clearInterval(tick);
     };
-  }, [clipStart, clipLength, stage, status, lyricTimes, currentLine, dispatch]);
+  }, [clipStart, stage, status, lyricTimes, currentLine, dispatch, url]);
 
   return (
     <AudioCtx.Provider value={{ ...info, hasVocal: Boolean(vocalUrl), vocalsOn, blankSilent: blank && status === 'playing' && Boolean(url) }}>

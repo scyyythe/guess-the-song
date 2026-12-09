@@ -194,7 +194,7 @@ function NowPlaying() {
   const state = useGame();
   const dispatch = useDispatch();
   const { setOverlay } = useUi();
-  const { elapsed } = useAudioInfo();
+  const { elapsed, duration } = useAudioInfo();
   const [confirmReset, setConfirmReset] = useState(false);
   const pickId = useId();
   const round = state.round;
@@ -202,7 +202,7 @@ function NowPlaying() {
   const who = singer(state);
   const inPlay = state.phase === 'playing' && Boolean(round);
   const revealed = titleRevealed(state);
-  const length = round?.stage === 'guessing' ? (song?.clipLengthSec ?? 30) : Math.max(1, (song?.audio?.durationSec ?? 0) - (song?.clipStartSec ?? 0));
+  const length = Math.max(1, (duration || song?.audio?.durationSec || 0) - (song?.clipStartSec ?? 0));
   const pickable = round ? unplayedSongs(state).filter((s) => s.id !== round.songId) : [];
 
   return (
@@ -327,7 +327,7 @@ function SongLibraryForm() {
   const state = useGame();
   const dispatch = useDispatch();
   const ids = {
-    song: useId(), start: useId(), length: useId(), lyrics: useId(), file: useId(), lyricsFile: useId(),
+    song: useId(), start: useId(), lyrics: useId(), file: useId(), lyricsFile: useId(),
     vocal: useId(), offset: useId(),
   };
   // Never open on the song in Stage 1: its title must stay hidden from the room.
@@ -346,7 +346,6 @@ function SongLibraryForm() {
   const [offset, setOffset] = useState('');
   const vocalInput = useRef<HTMLInputElement>(null);
   const [start, setStart] = useState('');
-  const [length, setLength] = useState('');
   const [lyricsText, setLyricsText] = useState('');
   const [message, setMessage] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -364,7 +363,6 @@ function SongLibraryForm() {
     setOffset(String(song.vocalOffsetSec ?? 0));
     if (vocalInput.current) vocalInput.current.value = '';
     setStart(formatTime(song.clipStartSec));
-    setLength(String(song.clipLengthSec));
     setLyricsText(song.lyricTimes ? toLrc(song.lyrics, song.lyricTimes) : song.lyrics.join('\n'));
     if (lyricsInput.current) lyricsInput.current.value = '';
     setMessage(null);
@@ -412,11 +410,9 @@ function SongLibraryForm() {
 
   const save = async () => {
     const clipStart = parseTime(start);
-    const clipLength = Number(length);
-    if (clipStart === null) return setMessage({ tone: 'error', text: 'Clip start must be a time like 1:05.' });
-    if (!Number.isFinite(clipLength) || clipLength < 5) return setMessage({ tone: 'error', text: 'Clip length must be at least 5 seconds.' });
+    if (clipStart === null) return setMessage({ tone: 'error', text: 'Start at must be a time like 1:05 (0:00 for the beginning).' });
     if (duration > 0 && clipStart >= duration) {
-      return setMessage({ tone: 'error', text: `Clip start must be before the end of the track (${formatTime(duration)}).` });
+      return setMessage({ tone: 'error', text: `Start at must be before the end of the track (${formatTime(duration)}).` });
     }
     const vocalOffset = offset.trim() === '' ? 0 : Number(offset);
     if (!Number.isFinite(vocalOffset) || Math.abs(vocalOffset) > 600) {
@@ -453,7 +449,6 @@ function SongLibraryForm() {
           vocal,
           vocalOffsetSec: Math.round(vocalOffset * 100) / 100,
           clipStartSec: clipStart,
-          clipLengthSec: Math.round(clipLength),
           lyrics: parsed.lines,
           lyricTimes: parsed.times ?? null,
         },
@@ -613,12 +608,8 @@ function SongLibraryForm() {
 
         <div className={`host-clip${song.vocal || vocalFile ? ' host-clip--vocal' : ''}`}>
           <div className="host-field">
-            <label htmlFor={ids.start}>Clip start (m:ss)</label>
+            <label htmlFor={ids.start}>Start at (m:ss)</label>
             <input id={ids.start} className="host-input" value={start} onChange={(e) => setStart(e.target.value)} inputMode="decimal" />
-          </div>
-          <div className="host-field">
-            <label htmlFor={ids.length}>Clip length (sec)</label>
-            <input id={ids.length} className="host-input" type="number" min={5} value={length} onChange={(e) => setLength(e.target.value)} />
           </div>
           {(song.vocal || vocalFile) && (
             <div className="host-field">

@@ -87,7 +87,7 @@ export function ImportAudio({ files, onDone, onCancel }: { files: File[]; onDone
     if (added) parts.push(`${added} as new song${added === 1 ? '' : 's'}`);
     if (replaced) parts.push(`${replaced} replacing older audio`);
     onDone(
-      `${parts.join(', ')}. ${kind === 'vocal' ? "Check each song's vocal sync in the song library." : "Set each song's clip start in the song library."}`,
+      `${parts.join(', ')}. ${kind === 'vocal' ? "Check each song's vocal sync in the song library." : "Set a song's start point in the song library if it shouldn't play from 0:00."}`,
     );
   }
 

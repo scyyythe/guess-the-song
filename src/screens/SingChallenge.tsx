@@ -87,7 +87,7 @@ export function SingChallenge() {
               Correct!
             </h2>
             <p className="side-note">
-              {player?.name} guessed it. When {player?.name} is ready, start singing: the music restarts from the clip start.
+              {player?.name} guessed it. When {player?.name} is ready, start singing: the music restarts from the song's start point.
             </p>
             <div className="spacer" />
             <button type="button" className="cta cta--gradient sing-start" onClick={() => dispatch({ type: 'START_SINGING' })}>

@@ -52,8 +52,6 @@ export const LEGACY_DEFAULT_TITLES: readonly string[] = [
   'No One',
 ];
 
-export const DEFAULT_CLIP_LENGTH_SEC = 30;
-
 export const defaultSongId = (i: number) => String(i + 1).padStart(2, '0');
 
 export function createDefaultSongs(): Song[] {
@@ -61,7 +59,6 @@ export function createDefaultSongs(): Song[] {
     id: defaultSongId(i),
     title,
     clipStartSec: 0,
-    clipLengthSec: DEFAULT_CLIP_LENGTH_SEC,
     lyrics: [],
   }));
 }

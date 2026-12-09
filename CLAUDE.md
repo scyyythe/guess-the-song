@@ -20,7 +20,7 @@ A party game for a real-life gathering. Angel is the **only host** and runs ever
 
 ### One round = two consecutive stages
 
-1. **Guess the Song.** A short audio clip plays with no title and no lyrics shown. Players shout their guesses. The host controls the music, picks the player who guessed correctly and confirms. The song title and its lyrics are then revealed.
+1. **Guess the Song.** The song plays (the whole song, from its start point) with no title and no lyrics shown. Players shout their guesses. The host controls the music, picks the player who guessed correctly and confirms. The song title and its lyrics are then revealed.
 2. **Sing the Song.** The player who guessed correctly sings. The lyrics are shown at first so they can follow along; with a timed lyrics file the current line follows the music. The host progressively hides lyrics (line by line, or everything that's left) and can stop the background music at any moment. The player carries on from memory. The host judges and awards points.
 
 The game runs for one round per song in the collection (21 by default). The scoreboard shows the leader throughout and the **winner** (or co-winners) at the end.
@@ -53,7 +53,7 @@ SETUP (Main dashboard)
 ROUND n — STAGE 1: GUESSING            (screen: GuessSong)
   - song selected (random, or the host's manual pick), title hidden
   - host: Play / Pause / Resume / Stop / Replay / Next / Previous / Random
-  - the clip stops by itself after its clip length
+  - the whole song plays from its start point to the end (no clip length)
   - host selects the player who guessed correctly → CONFIRM CORRECT ANSWER
   - (alternate: "Nobody got it · Reveal title" → song marked played, no singer, round end)
                                                ▼
@@ -62,7 +62,7 @@ ROUND n — REVEAL                        (screen: SingChallenge, stage "reveale
   - host: START SINGING
                                                ▼
 ROUND n — STAGE 2: SINGING              (screen: SingChallenge, stage "singing")
-  - music restarts from the clip start (if the song has audio) and plays through
+  - music restarts from the start point (if the song has audio) and plays through
   - lyrics shown; timed lyrics advance with the music; host hides / reveals lines
   - host can stop and resume the background music at any time
   - host awards points → AWARD POINTS (ends the round)
@@ -120,7 +120,7 @@ Requirements:
 - **Editing the list** (dashboard → **Edit songs** dialog):
   - **Rename** a title in place (Enter or leaving the field saves).
   - **Delete** a song after an inline confirmation. Its audio is removed too, and it drops out of the played list and history.
-  - **Add** a song at the end; it starts with no audio, no lyrics and a 30-second clip.
+  - **Add** a song at the end; it starts with no audio, no lyrics and a start point of 0:00.
   - Titles must be non-empty, at most 80 characters and unique (case-insensitive). The list holds up to 100 songs.
   - The song on stage during a game can't be deleted. With no songs, the game can't start.
   - Songs keep a stable internal `id`; the number the room sees ("01", "02", …) is the song's position in the list, so numbers close up after a delete.
@@ -131,7 +131,7 @@ Requirements:
   - Each song gets at most one file.
   - A review list shows each file with its song: the host can change it, choose "Add as a new song" (with a suggested title) or "Skip". Two files on one song, or a bad new title, block the import.
   - A toggle says what the files are: **Karaoke tracks (no singing)** (the default; fills each song's main audio) or **Vocal versions (with singing)** (fills each song's optional vocal version, section 4.4).
-  - Importing stores each file in IndexedDB, reads its duration, replaces any older file in that slot on that song, and creates the new songs. Clip starts stay at 0:00 (and vocal sync at 0) until the host sets them in the Song library.
+  - Importing stores each file in IndexedDB, reads its duration, replaces any older file in that slot on that song, and creates the new songs. Start points stay at 0:00 (and vocal sync at 0) until the host sets them in the Song library.
 - **Titles are hidden on the dashboard by default**, because the room sees that screen. Each row shows its number, a masked bar and the readiness dots. **Show titles** / **Hide titles** toggles them for the host; they are hidden again after every reload.
 - **Selection modes:** Random (default) or Manual.
   - Random picks uniformly from unplayed songs.
@@ -139,9 +139,9 @@ Requirements:
 - **No repeats:** played songs can't be picked again until reset. The dashboard shows "X of N played".
 - **Reset collection:** clears the played list (after a confirmation).
 - **Per-song settings (Song library, in the Host control panel):**
-  - **Karaoke track** (no singing): MP3, M4A or WAV (drop or browse). Stored in IndexedDB so it works offline; its duration is read on upload. Used for the Stage 1 clip, and in Stage 2 once the lyrics are hidden.
+  - **Karaoke track** (no singing): MP3, M4A or WAV (drop or browse). Stored in IndexedDB so it works offline; its duration is read on upload. Played in full in Stage 1, and in Stage 2 once the lyrics are hidden.
   - **Vocal version** (with singing, optional): the same song with the singer's voice. It needs the karaoke track too. In Stage 2 it plays while the lyrics are shown (section 4.4). **Vocal sync (sec)** is how many seconds the karaoke track runs ahead of the vocal version (karaoke time = vocal time + sync; may be negative; at most ±600), for files that don't start at the same moment.
-  - **Clip start** (m:ss) and **clip length** (seconds, default **30**) per song.
+  - **Start at** (m:ss, default 0:00): where the song starts playing in both stages (stored as `clipStartSec`). The song then plays to its end; there is no clip length (removed 2026-12-09 at the host's request).
   - **Authorized lyrics:** pasted text, one lyric line per row (blank rows are ignored), or an attached **lyrics file** (`.lrc` or `.txt`) via **Attach lyrics file**.
     - Text is treated as **timed (LRC)** when it has at least as many `[mm:ss.xx]` rows as plain rows. Tag rows like `[ar:…]` and stamps with no text are skipped; a row with several stamps repeats the line; `[offset:±ms]` is honored (positive = earlier).
     - The library shows whether a song's lyrics are timed ("Timed · N lines follow the music") or plain ("N lines · you move the line"). Timed lyrics are shown back in the textarea as LRC.
@@ -150,7 +150,7 @@ Requirements:
       - The dialog shows the line being sung and the next line; the host taps **Space** / **Enter** (or the big TAP button) the moment each line starts. **Backspace** (Undo tap) removes the last tap and goes back 3 seconds (never before the line before it); **P** pauses; Esc cancels. The game's shortcuts are blocked while it's open, and game music that was playing is paused.
       - After the last line: **Check** plays the song with the line following the taps; **Earlier / Later 0.1 s** moves every line; **Start over**; **Use these timings** writes the lines back into the textarea as LRC (taps on the vocal version are moved by the vocal sync into karaoke-track time). **Save song** keeps them.
       - Nothing is fetched: the words are the host's text and the times are the host's taps.
-  - **Save song** stores the karaoke track, the vocal version, clip settings, vocal sync and lyrics together.
+  - **Save song** stores the karaoke track, the vocal version, start point, vocal sync and lyrics together.
   - The library never preselects the song currently hidden in Stage 1, so its title can't leak to the room.
 - **Readiness indicators:** each song shows an Audio dot (blue) and a Lyrics dot (pink). Filled and glowing means uploaded; a hollow ring means missing.
 - A song with no audio can't be played; the host is warned. A song with no lyrics can still be played, but the lyrics area shows an empty state.
@@ -173,11 +173,11 @@ All controls are reachable from the host UI. Stage screens show the relevant sub
 **Music**
 | Control | Behavior |
 |---|---|
-| Play | Start the current song from its clip start. |
+| Play | Start the current song from its start point. |
 | Pause | Pause at the current position. |
 | Resume | Continue from the paused position. |
-| Stop | Stop and reset the position to the clip start. |
-| Replay | Restart the clip from the clip start and play. |
+| Stop | Stop and reset the position to the start point. |
+| Replay | Restart the song from its start point and play. |
 | Next Song | Move to another unplayed song (Manual mode: the next in list order) and reset the round to Stage 1. |
 | Previous Song | Go back to the previously revealed song (see section 3). |
 | Random Song | Pick a random unplayed song. |
@@ -248,7 +248,7 @@ Ignored while typing in a field and while a dialog that blocks shortcuts (Exit g
 - The game always runs from the laptop's browser (localStorage + IndexedDB). Cloud backup is an extra copy.
 - **Cloud backup** button: in the dashboard header and in the Host control panel's Now playing card. Its status reads Cloud backup (signed out), Checking…, Choose backup, Backing up…, Backed up, Offline, Backup failed, or "Copying N songs…".
 - **Sign-in:** the host enters an email and gets a **magic link** (PKCE flow); the link must be opened on the same laptop. Players never sign in.
-- **What is backed up:** the whole `GameState` (players, scores, round, played songs, history, per-song clip settings and lyrics with timings), with playback status left out (music is stored as stopped). Audio files go to Supabase Storage.
+- **What is backed up:** the whole `GameState` (players, scores, round, played songs, history, per-song start points and lyrics with timings), with playback status left out (music is stored as stopped). Audio files go to Supabase Storage.
 - **Sync:**
   - About 2 seconds after any change, the state is upserted. Audio not yet in the cloud is uploaded, and cloud audio no longer used by any song is deleted.
   - Changes made offline are sent when the connection returns.
@@ -278,7 +278,7 @@ All screens are 16:9 with 32–48px outer padding and the shared neon theme (sec
 
 ### 5.2 Guess the Song (Stage 1)
 - **Header:** "STAGE 1 · GUESS THE SONG" pill (blue), "Round 3 of 20", and Exit game.
-- **Center stage:** a vinyl record with a pink "?" label (only the grooves spin while music plays), the headline **NAME THAT SONG!** (≈76px, glowing), the subtext "Shout the title — first correct answer gets to sing it.", a large multi-color waveform (animated only while playing), and clip progress ("0:12 … 0:30 clip").
+- **Center stage:** a vinyl record with a pink "?" label (only the grooves spin while music plays), the headline **NAME THAT SONG!** (≈76px, glowing), the subtext "Shout the title — first correct answer gets to sing it.", a large multi-color waveform (animated only while playing), and song progress ("0:12 … 3:35": elapsed and the song's length from its start point).
 - **Right panel "Who guessed it?"** (380px): a grid of player buttons (single select, with a pink glow when selected), the note "Title stays hidden until you confirm", the primary **✓ Confirm correct answer** button (pink), and the secondary **Nobody got it · Reveal title**.
 - **Bottom dock (music):** status ("Playing · Song #? (hidden)"), Previous, Replay, a **big round Play/Pause** (purple glow), Stop (pink), Next and Random, plus **Restart round** and **All controls**.
 - The song title must never appear on this screen before confirmation, including in the dock and the Host control panel.
@@ -294,7 +294,7 @@ All screens are 16:9 with 32–48px outer padding and the shared neon theme (sec
 - **Header:** "Host control panel", subtitle "Everything the host needs, in one place. Opens over the stage; the room keeps seeing the game.", and **Back to stage**.
 - **Three control groups** (cards of 2-column icon buttons): **Music** (8, purple, Play is the primary), **Lyrics** (7 incl. previous/next line, pink, Hide next line is the primary), **Game** (Select player dropdown, Confirm answer as the primary, Start singing, Award, Next round, Restart round, Nobody got it; blue).
 - **Now playing card:** the title (or "Title hidden" during Stage 1), a progress bar, stat tiles Played (3 / 20) and Singer, "Play a specific song next…", and the buttons Cloud backup, Scoreboard, End game and Reset collection.
-- **Song library:** song selector (marks "(no audio)", "(no lyrics)", "(timed lyrics)", "(vocal)"), the karaoke drop zone ("Drop the karaoke track or browse · Karaoke track (no singing) · MP3, M4A or WAV"), the **Vocal version (with singing)** row ("Plays while the lyrics show · optional", with a remove button), Clip start (m:ss), Clip length (sec) and Vocal sync (sec), the authorized-lyrics textarea with **Attach lyrics file**, **Time lyrics** and the timed/plain status, and **Save song**.
+- **Song library:** song selector (marks "(no audio)", "(no lyrics)", "(timed lyrics)", "(vocal)"), the karaoke drop zone ("Drop the karaoke track or browse · Karaoke track (no singing) · MP3, M4A or WAV"), the **Vocal version (with singing)** row ("Plays while the lyrics show · optional", with a remove button), Start at (m:ss) and Vocal sync (sec), the authorized-lyrics textarea with **Attach lyrics file**, **Time lyrics** and the timed/plain status, and **Save song**.
 - **Shortcuts card:** the table from section 4.5.
 
 ### 5.5 Player scoreboard
@@ -365,8 +365,7 @@ type Song = {
   audio?: SongAudio;      // karaoke track (no singing); file itself lives in IndexedDB under blobKey
   vocal?: SongAudio;      // optional vocal version (with singing), played in Stage 2 while the lyrics show
   vocalOffsetSec?: number; // seconds the karaoke track runs ahead of the vocal version
-  clipStartSec: number;   // default 0
-  clipLengthSec: number;  // default 30
+  clipStartSec: number;   // "Start at": where playback starts; default 0
   lyrics: string[];       // host-provided, one entry per line; [] if none
   lyricTimes?: number[];  // start second of each line, from timed (LRC) lyrics; same length as lyrics
 };
@@ -385,7 +384,7 @@ type Round = {
   pendingPoints: number;    // chosen in the judge panel
   pointsAwarded: number;    // reverted on restart
   lyrics: { panelVisible: boolean; currentLine: number; hiddenLines: number[] };
-  music: { status: 'playing' | 'paused' | 'stopped'; cue: number }; // cue++ = restart from clip start
+  music: { status: 'playing' | 'paused' | 'stopped'; cue: number }; // cue++ = restart from the start point
 };
 
 type GameState = {
@@ -412,7 +411,7 @@ type GameState = {
 - **Stack:** React 19 + Vite + TypeScript (`tsc --noEmit` in the build), plain CSS with the tokens above as CSS variables, Vitest for unit tests, `@supabase/supabase-js` for the optional backup. Static build with no backend of our own, deployable to Vercel or run locally.
 - **Scripts:** `npm run dev`, `npm run build`, `npm run preview`, `npm test`.
 - **Audio:** one HTML5 `<audio>` element (`src/audio/AudioController.tsx`) driven by `music.status` and `cue`:
-  - It seeks to the clip start on each new cue and auto-stops at the clip end during Stage 1.
+  - It seeks to the start point on each new cue and plays the song to its end (stopping there), and exposes the track's `duration`.
   - It exposes `elapsed` and `missingFile`.
   - It drives timed lyrics (`SET_LINE`) during singing.
   - It reloads a song's file when it arrives later (e.g. downloaded from the cloud).
@@ -442,7 +441,7 @@ src/
 - [x] All songs are listed with titles hidden until the host shows them. Audio and lyrics indicators reflect the uploads.
 - [x] The host can add, rename and delete songs; edits persist across a reload.
 - [x] Importing many audio files at once matches them to the right songs by file name.
-- [x] Audio upload + clip start/length + lyrics (plain or timed) persist across a page reload, offline.
+- [x] Audio upload + start point + lyrics (plain or timed) persist across a page reload, offline.
 - [x] With a vocal version, Stage 2 plays the vocals while the lyrics show and switches to the karaoke track at the same point on Hide lyrics; the two tracks stay in sync.
 - [x] Random mode never repeats a song until all 20 are played. Reset collection clears this.
 - [x] Manual mode only offers unplayed songs.
@@ -466,7 +465,7 @@ src/
 ## 10. Decisions made with the host
 
 1. **Control grid placement:** the Music/Lyrics/Game controls live in the Host control panel; the dashboard has a Song library button that opens it.
-2. **Clip length:** 30 seconds by default, editable per song.
+2. **Song length in Stage 1:** the whole song plays from its start point (the 30-second clip was removed at the host's request).
 3. **Current-line advance:** manual by default; timed (`.lrc`) lyrics follow the music.
 4. **Ties at game end:** co-winners side by side.
 5. **Point presets:** +1 only, plus the custom points box.

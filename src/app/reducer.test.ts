@@ -11,7 +11,7 @@ describe('song collection', () => {
   it('ships the 21 titles in order with no lyrics or audio', () => {
     const s = createInitialState();
     expect(s.songs).toHaveLength(21);
-    expect(s.songs[0]).toMatchObject({ id: '01', title: 'I Want It That Way', clipLengthSec: 30 });
+    expect(s.songs[0]).toMatchObject({ id: '01', title: 'I Want It That Way' });
     expect(s.songs[13]).toMatchObject({ id: '14', title: 'Alone' });
     expect(s.songs[19]).toMatchObject({ id: '20', title: 'No one' });
     expect(s.songs[20]).toMatchObject({ id: '21', title: 'Bleeding Love' });
@@ -23,7 +23,7 @@ describe('editing the song list', () => {
   it('adds a song at the end with default settings', () => {
     const s = run([{ type: 'ADD_SONG', id: 'x1', title: '  Dancing Queen  ' }]);
     expect(s.songs).toHaveLength(22);
-    expect(s.songs[21]).toEqual({ id: 'x1', title: 'Dancing Queen', clipStartSec: 0, clipLengthSec: 30, lyrics: [] });
+    expect(s.songs[21]).toEqual({ id: 'x1', title: 'Dancing Queen', clipStartSec: 0, lyrics: [] });
     expect(songNumber(s, 'x1')).toBe('22');
   });
 
@@ -172,7 +172,7 @@ describe('persistence', () => {
     expect(loaded.songs).toHaveLength(21);
     expect(loaded.songs[0]).toMatchObject({ id: '01', title: 'Changed', lyrics: ['line'] });
     expect(loaded.songs.some((x) => x.id === '02')).toBe(false);
-    expect(loaded.songs[20]).toMatchObject({ id: 'new1', title: 'Brand New', clipLengthSec: 30, lyrics: [] });
+    expect(loaded.songs[20]).toMatchObject({ id: 'new1', title: 'Brand New', lyrics: [] });
   });
 
   it('drops played/history entries and rounds for songs that no longer exist', () => {
@@ -187,7 +187,7 @@ describe('persistence', () => {
 
   it('moves an unedited first-version list to the new default list, keeping uploads', () => {
     const legacy = LEGACY_DEFAULT_TITLES.map((title, i) => ({
-      id: String(i + 1).padStart(2, '0'), title, clipStartSec: 0, clipLengthSec: 30, lyrics: i === 0 ? ['mine'] : [],
+      id: String(i + 1).padStart(2, '0'), title, clipStartSec: 0, lyrics: i === 0 ? ['mine'] : [],
     }));
     const mem = new Map([['gtss.state.v1', JSON.stringify({ ...createInitialState(), songs: legacy, playedSongIds: ['03'] })]]);
     const loaded = loadState({ getItem: (k: string) => mem.get(k) ?? null });
@@ -199,7 +199,7 @@ describe('persistence', () => {
 
   it('keeps a song with uploads under its old title, and leaves edited lists alone', () => {
     const legacy = LEGACY_DEFAULT_TITLES.map((title, i) => ({
-      id: String(i + 1).padStart(2, '0'), title, clipStartSec: 0, clipLengthSec: 30, lyrics: i === 13 ? ['x'] : [],
+      id: String(i + 1).padStart(2, '0'), title, clipStartSec: 0, lyrics: i === 13 ? ['x'] : [],
     }));
     expect(upgradeLegacyList(legacy)[13].title).toBe('Somebody That I Used to Know');
     const edited = legacy.map((x, i) => (i === 1 ? { ...x, title: 'My Song' } : x));

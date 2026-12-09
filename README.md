@@ -24,7 +24,7 @@ Tests: `npm test`
 
 1. On the dashboard, open **Song library**.
 2. For each song, choose it, drop in its audio file (MP3, M4A or WAV), set the
-   clip start (for example `1:05`) and paste the lyrics you have the rights to use,
+   start point if it shouldn't start at 0:00 (for example `0:05`) and paste the lyrics you have the rights to use,
    one line per row. Then press **Save song**.
    - To make the lyrics follow the music, press **Time lyrics**, then **Start**, and tap
      **Space** the moment each line starts to be sung (Backspace undoes a tap). Press **Check**
@@ -46,7 +46,7 @@ lyrics for new songs in the **Song library**.
 To add many songs' audio at once, open **Edit songs → Import audio files** and pick all the files
 (MP3, M4A or WAV). Each file is matched to a song by its name, for example
 `Heart - Alone (Karaoke Version).mp3` → Alone. Check the matches, change any that are wrong (or add a file
-as a new song), then press **Import**. Afterwards set each song's clip start in the Song library.
+as a new song), then press **Import**. Songs play in full from 0:00; set a song's **Start at** in the Song library to skip a long intro.
 Choose **Vocal versions (with singing)** at the top of the review to import vocal versions the same way.
 
 ## Cloud backup (optional, Supabase)
