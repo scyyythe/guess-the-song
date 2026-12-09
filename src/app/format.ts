@@ -85,3 +85,25 @@ export function lineAt(times: number[], sec: number): number {
   while (i + 1 < times.length && times[i + 1] <= sec) i++;
   return i;
 }
+
+export type BlankWord = { before: string; size: number; after: string };
+
+/**
+ * A hidden line drawn as blanks, one per word, with its punctuation kept:
+ * "Don't hide, me" → blanks of 5, 4 (then ","), 2 letters. Words are never shown.
+ */
+export function blankWords(line: string): BlankWord[] {
+  return line
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((word) => {
+      const m = /^([^\p{L}\p{N}]*)(.*?)([^\p{L}\p{N}]*)$/u.exec(word)!;
+      const size = [...m[2]].filter((c) => /[\p{L}\p{N}]/u.test(c)).length;
+      return size ? { before: m[1], size, after: m[3] } : { before: word, size: 0, after: '' };
+    });
+}
+
+/** Moves every line time by `delta` seconds (never below 0), rounded to hundredths. */
+export function shiftTimes(times: number[], delta: number): number[] {
+  return times.map((t) => Math.max(0, Math.round((t + delta) * 100) / 100));
+}

@@ -1,3 +1,4 @@
+import { blankWords } from '../app/format';
 import './LyricsKaraoke.css';
 
 type Props = {
@@ -11,7 +12,7 @@ type Props = {
   sweepPaused?: boolean;
 };
 
-/** Karaoke-style lyrics: one glowing line at a time, or a placeholder when that line is hidden. */
+/** Karaoke-style lyrics: one glowing line at a time, or blanks (one per word) when that line is hidden. */
 export function LyricsKaraoke({ lines, currentLine, hiddenLines, panelVisible, sweepSec = 6, sweepPaused = false }: Props) {
   if (!panelVisible) {
     return (
@@ -40,13 +41,14 @@ export function LyricsKaraoke({ lines, currentLine, hiddenLines, panelVisible, s
         <li key={i} value={i + 1} className="karaoke-line karaoke-line--current" aria-current="true">
           <span className="karaoke-num">{String(i + 1).padStart(2, '0')}</span>
           {hidden ? (
-            <span className="karaoke-hidden">
-              <span className="karaoke-bars" aria-hidden="true">
-                <span style={{ width: 120 }} />
-                <span style={{ width: 190 }} />
-                <span style={{ width: 90 }} />
-              </span>
-              hidden
+            <span className="karaoke-blanks" aria-label="Hidden line: sing it">
+              {blankWords(lines[i]).map((w, k) => (
+                <span key={k} className="karaoke-blank-word" aria-hidden="true">
+                  {w.before}
+                  {w.size > 0 && <span className="karaoke-blank" style={{ width: `${0.36 * w.size + 0.5}em` }} />}
+                  {w.after}
+                </span>
+              ))}
             </span>
           ) : (
             <span

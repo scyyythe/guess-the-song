@@ -26,6 +26,10 @@ Tests: `npm test`
 2. For each song, choose it, drop in its audio file (MP3, M4A or WAV), set the
    clip start (for example `1:05`) and paste the lyrics you have the rights to use,
    one line per row. Then press **Save song**.
+   - To make the lyrics follow the music, press **Time lyrics**, then **Start**, and tap
+     **Space** the moment each line starts to be sung (Backspace undoes a tap). Press **Check**
+     to watch it, nudge every line earlier or later if needed, then **Use these timings** and
+     **Save song**. Or attach a timed `.lrc` file you have the rights to use.
    - Optional: add a **Vocal version (with singing)** of the song. In Stage 2 the room hears the
      vocals while the lyrics are shown; **Hide lyrics** switches to the karaoke track at the same
      point so the singer is on their own. If the two files don't start at the same moment, set

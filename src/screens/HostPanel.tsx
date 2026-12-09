@@ -8,6 +8,7 @@ import { formatTime, parseLyricsInput, parseTime, toLrc } from '../app/format';
 import { SHORTCUTS } from '../app/shortcuts';
 import { useAudioInfo } from '../audio/AudioController';
 import { Icon, type IconName } from '../components/Icon';
+import { LyricsTimer, type TimerSource } from '../components/LyricsTimer';
 import './HostPanel.css';
 
 type Tone = 'purple' | 'pink' | 'blue';
@@ -352,6 +353,7 @@ function SongLibraryForm() {
   const [dragging, setDragging] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
   const lyricsInput = useRef<HTMLInputElement>(null);
+  const [timing, setTiming] = useState<TimerSource | null>(null);
 
   // Load the chosen song into the form.
   useEffect(() => {
@@ -490,6 +492,24 @@ function SongLibraryForm() {
   const parsedNow = parseLyricsInput(lyricsText);
   const lineCount = parsedNow.lines.length;
   const timed = Boolean(parsedNow.times);
+
+  // Tap along with the vocal version when there is one (the singing shows where lines start), else the karaoke track.
+  const timerSource: TimerSource | null = vocalFile
+    ? { fileName: vocalFile.name, file: vocalFile, isVocal: true }
+    : song.vocal
+      ? { fileName: song.vocal.fileName, blobKey: song.vocal.blobKey, isVocal: true }
+      : file
+        ? { fileName: file.name, file, isVocal: false }
+        : song.audio
+          ? { fileName: song.audio.fileName, blobKey: song.audio.blobKey, isVocal: false }
+          : null;
+
+  const openTimer = () => {
+    if (!timerSource || lineCount === 0) return;
+    if (state.round?.music.status === 'playing') dispatch({ type: 'PAUSE' });
+    setMessage(null);
+    setTiming(timerSource);
+  };
 
   const takeLyricsFile = async (f: File | undefined) => {
     if (!f) return;
@@ -639,6 +659,16 @@ function SongLibraryForm() {
                 onChange={(e) => void takeLyricsFile(e.target.files?.[0])}
               />
             </label>
+            <button
+              type="button"
+              className="host-attach host-time"
+              disabled={!timerSource || lineCount === 0}
+              title={!timerSource ? 'Add the karaoke track or the vocal version first' : lineCount === 0 ? 'Paste the lyrics first' : undefined}
+              onClick={openTimer}
+            >
+              <Icon name="play" size={18} />
+              Time lyrics
+            </button>
             <span className={`host-lyrics-mode${timed ? ' is-timed' : ''}`}>
               {lineCount === 0
                 ? '.lrc keeps lines in time with the music'
@@ -662,6 +692,19 @@ function SongLibraryForm() {
           {busy ? 'Saving…' : 'Save song'}
         </button>
       </div>
+      {timing && (
+        <LyricsTimer
+          lines={parsedNow.lines}
+          source={timing}
+          toKaraokeSec={timing.isVocal ? Number(offset) || 0 : 0}
+          onClose={() => setTiming(null)}
+          onUse={(times) => {
+            setLyricsText(toLrc(parsedNow.lines, times));
+            setTiming(null);
+            setMessage({ tone: 'ok', text: `Timed ${times.length} lines. Press Save song to keep them.` });
+          }}
+        />
+      )}
     </section>
   );
 }

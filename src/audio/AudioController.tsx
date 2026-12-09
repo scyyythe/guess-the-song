@@ -13,9 +13,11 @@ type AudioInfo = {
   hasVocal: boolean;
   /** The room is hearing the vocal version right now (lyrics shown while singing). */
   vocalsOn: boolean;
+  /** The current lyric line is a blank: the music is silent until the next shown line. */
+  blankSilent: boolean;
 };
 
-const AudioCtx = createContext<AudioInfo>({ elapsed: 0, missingFile: false, hasVocal: false, vocalsOn: false });
+const AudioCtx = createContext<AudioInfo>({ elapsed: 0, missingFile: false, hasVocal: false, vocalsOn: false, blankSilent: false });
 export const useAudioInfo = () => useContext(AudioCtx);
 
 /**
@@ -26,6 +28,9 @@ export const useAudioInfo = () => useContext(AudioCtx);
  * track (shifted by the song's vocal offset). Only one of the two is heard: the vocal version while
  * the lyrics are shown, the karaoke track once the host hides them. Both keep running, so the
  * switch is instant and lands on the same beat.
+ *
+ * Blank lines: while singing, when the current line is hidden (shown as blanks), both tracks are
+ * muted but keep running, so the music comes back on the beat when the next shown line starts.
  */
 export function AudioController({ children }: { children: ReactNode }) {
   const state = useGame();
@@ -51,6 +56,11 @@ export function AudioController({ children }: { children: ReactNode }) {
   const vocalKey = blobKey ? song?.vocal?.blobKey : undefined;
   const vocalOffset = song?.vocalOffsetSec ?? 0;
   const lyricsVisible = round?.lyrics.panelVisible ?? true;
+  const blank =
+    stage === 'singing' &&
+    lyricsVisible &&
+    (song?.lyrics.length ?? 0) > 0 &&
+    (round?.lyrics.hiddenLines.includes(currentLine) ?? false);
 
   // A missing file can arrive later (restored from the cloud backup): load it again then.
   const [arrivals, setArrivals] = useState(0);
@@ -92,18 +102,18 @@ export function AudioController({ children }: { children: ReactNode }) {
         !a.paused &&
         target >= 0 &&
         !(v.duration && target >= v.duration);
+      let vocals = false;
       if (!usable) {
         if (!v.paused) v.pause();
-        a.muted = false;
-        setVocalsOn(false);
-        return;
+      } else {
+        if (Math.abs(v.currentTime - target) > 0.3) v.currentTime = target;
+        if (v.paused) v.play().catch(() => {});
+        vocals = lyricsVisible && v.readyState >= 3 && !v.paused;
       }
-      if (Math.abs(v.currentTime - target) > 0.3) v.currentTime = target;
-      if (v.paused) v.play().catch(() => {});
-      const vocals = lyricsVisible && v.readyState >= 3 && !v.paused;
-      a.muted = vocals;
-      v.muted = !vocals;
-      setVocalsOn(vocals);
+      // A blank line silences both tracks; otherwise exactly one is heard.
+      a.muted = blank || vocals;
+      v.muted = blank || !vocals;
+      setVocalsOn(vocals && !blank);
     };
     sync();
     const events = ['timeupdate', 'play', 'pause', 'seeked'] as const;
@@ -115,7 +125,7 @@ export function AudioController({ children }: { children: ReactNode }) {
       v.removeEventListener('playing', sync);
       v.removeEventListener('canplay', sync);
     };
-  }, [vocalUrl, vocalOffset, stage, status, lyricsVisible, url]);
+  }, [vocalUrl, vocalOffset, stage, status, lyricsVisible, blank, url]);
 
   // Load the current song's file.
   useEffect(() => {
@@ -191,14 +201,17 @@ export function AudioController({ children }: { children: ReactNode }) {
     const onEnded = () => dispatch({ type: 'CLIP_ENDED' });
     a.addEventListener('timeupdate', onTime);
     a.addEventListener('ended', onEnded);
+    // timeupdate fires only about 4 times a second: check more often so lines (and blanks) start on time.
+    const tick = stage === 'singing' && status === 'playing' && lyricTimes?.length ? window.setInterval(onTime, 40) : 0;
     return () => {
       a.removeEventListener('timeupdate', onTime);
       a.removeEventListener('ended', onEnded);
+      window.clearInterval(tick);
     };
   }, [clipStart, clipLength, stage, status, lyricTimes, currentLine, dispatch]);
 
   return (
-    <AudioCtx.Provider value={{ ...info, hasVocal: Boolean(vocalUrl), vocalsOn }}>
+    <AudioCtx.Provider value={{ ...info, hasVocal: Boolean(vocalUrl), vocalsOn, blankSilent: blank && status === 'playing' && Boolean(url) }}>
       <audio ref={ref} preload="auto" hidden />
       <audio ref={vocalRef} preload="auto" hidden />
       {children}

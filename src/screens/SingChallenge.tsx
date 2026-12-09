@@ -23,7 +23,7 @@ export function SingChallenge() {
   const status = round.music.status;
   const hasAudio = Boolean(song.audio);
   const singing = round.stage === 'singing';
-  const { hasVocal, vocalsOn } = useAudioInfo();
+  const { hasVocal, vocalsOn, blankSilent } = useAudioInfo();
 
   const total = song.lyrics.length;
   const times = song.lyricTimes;
@@ -44,7 +44,7 @@ export function SingChallenge() {
             </RoundLabel>
           </>
         }
-        right={singing ? <MusicPill status={status} vocals={hasVocal ? vocalsOn : undefined} /> : undefined}
+        right={singing ? <MusicPill status={status} vocals={hasVocal ? vocalsOn : undefined} blank={blankSilent} /> : undefined}
       />
 
       <main className="sing-body">
@@ -66,11 +66,12 @@ export function SingChallenge() {
             sweepSec={sweepSec}
             sweepPaused={synced && (!singing || status !== 'playing')}
           />
-          {(synced || hasVocal) && (
+          {(synced || hasVocal || (lyrics.hiddenLines.length > 0 && lyrics.panelVisible)) && (
             <p className="sing-synced">
               {[
                 synced && 'Lyrics follow the music while it plays',
                 hasVocal && 'Vocals play while the lyrics show · Hide lyrics switches to the karaoke track',
+                lyrics.hiddenLines.length > 0 && lyrics.panelVisible && 'The music goes silent on blank lines',
               ]
                 .filter(Boolean)
                 .join(' · ')}

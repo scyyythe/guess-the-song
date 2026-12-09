@@ -21,8 +21,6 @@
 .karaoke--single .karaoke-line--current .karaoke-text {
   font-size: 60px; line-height: 1.25; text-align: center; overflow-wrap: anywhere;
 }
-.karaoke--single .karaoke-hidden { font-size: 30px; }
-.karaoke--single .karaoke-bars > span { height: 20px; border-radius: 10px; }
 .karaoke-count { margin: 0; font-size: 18px; color: var(--muted); }
 
 .karaoke-line { display: flex; align-items: center; gap: 18px; min-height: 46px; }
@@ -48,7 +46,21 @@
   .karaoke-line--current .karaoke-text { animation: none; background-position: 0 0; }
 }
 
-.karaoke-hidden { display: flex; align-items: center; gap: 12px; color: var(--dim); font-size: 22px; }
-.karaoke-line--current .karaoke-hidden { color: var(--pink-light); }
-.karaoke-bars { display: flex; gap: 8px; }
-.karaoke-bars > span { height: 14px; border-radius: 7px; background: rgba(168, 85, 247, 0.3); }
+
+/* A hidden current line: one blank per word, punctuation kept ("___ ____, ___"). */
+.karaoke-blanks {
+  display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end;
+  column-gap: 0.45em; row-gap: 0.35em;
+  font-size: 60px; line-height: 1.25; font-weight: 700; color: var(--pink-light);
+  max-width: 100%;
+}
+.karaoke-blank-word { display: inline-flex; align-items: flex-end; }
+.karaoke-blank {
+  display: inline-block; height: 0.12em; margin-bottom: 0.18em;
+  border-radius: 0.06em;
+  background: var(--pink);
+  box-shadow: 0 0 14px rgba(244, 114, 182, 0.7);
+  animation: karaoke-blank-pulse 1.6s ease-in-out infinite;
+}
+@keyframes karaoke-blank-pulse { 50% { opacity: 0.55; } }
+@media (prefers-reduced-motion: reduce) { .karaoke-blank { animation: none; } }

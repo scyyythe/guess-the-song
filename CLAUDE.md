@@ -146,6 +146,10 @@ Requirements:
     - Text is treated as **timed (LRC)** when it has at least as many `[mm:ss.xx]` rows as plain rows. Tag rows like `[ar:…]` and stamps with no text are skipped; a row with several stamps repeats the line; `[offset:±ms]` is honored (positive = earlier).
     - The library shows whether a song's lyrics are timed ("Timed · N lines follow the music") or plain ("N lines · you move the line"). Timed lyrics are shown back in the textarea as LRC.
     - Saving warns when timed lyrics run past the end of the uploaded track.
+    - **Time lyrics** (button next to Attach lyrics file; needs lyrics and a track): a dialog where the host times their own lines by tapping along. It plays the vocal version if there is one (the singing shows where lines start), else the karaoke track, from 0:00.
+      - The dialog shows the line being sung and the next line; the host taps **Space** / **Enter** (or the big TAP button) the moment each line starts. **Backspace** (Undo tap) removes the last tap and goes back 3 seconds (never before the line before it); **P** pauses; Esc cancels. The game's shortcuts are blocked while it's open, and game music that was playing is paused.
+      - After the last line: **Check** plays the song with the line following the taps; **Earlier / Later 0.1 s** moves every line; **Start over**; **Use these timings** writes the lines back into the textarea as LRC (taps on the vocal version are moved by the vocal sync into karaoke-track time). **Save song** keeps them.
+      - Nothing is fetched: the words are the host's text and the times are the host's taps.
   - **Save song** stores the karaoke track, the vocal version, clip settings, vocal sync and lyrics together.
   - The library never preselects the song currently hidden in Stage 1, so its title can't leak to the room.
 - **Readiness indicators:** each song shows an Audio dot (blue) and a Lyrics dot (pink). Filled and glowing means uploaded; a hollow ring means missing.
@@ -207,7 +211,8 @@ Also present: **Reset collection**, **End game & show winner**, **View scoreboar
 - **Current line:** white, with a pink fill sweeping left to right to show progress, plus a soft pink glow.
   - With **timed lyrics**, the sweep lasts as long as the line is sung, and pauses when the music isn't playing.
   - With plain lyrics, the sweep uses a default pace (about 6 seconds).
-- **Hidden lines:** when the current line is hidden, three rounded placeholder bars plus the word "hidden" take its place, so the singer knows a line is due but not its words. Hide next line / Hide remaining hide upcoming lines in advance.
+- **Hidden lines (blanks):** when the current line is hidden, it is drawn as blanks, one glowing pink underline per word (its width follows the word's letter count), with the line's punctuation kept ("\_\_\_ \_\_\_\_, \_\_\_"). The words are never shown. Hide next line / Hide remaining hide upcoming lines in advance.
+- **Music goes silent on a blank:** while singing with the lyrics panel shown, a hidden current line mutes the music (both tracks keep running, muted), so the singer sings that line alone. When the next shown line starts, the music comes back at the right point in the song. With timed lyrics this follows the music exactly; with plain lyrics the silence lasts until the host moves to a shown line. Lines are checked about every 40 ms while singing so blanks start on time. Hiding the whole panel (Hide lyrics) doesn't silence: it switches to the karaoke track as below.
 - **Current-line advance:**
   - Plain lyrics: the host moves the line (arrow keys, dock arrows, panel buttons).
   - Timed lyrics: while singing and the music plays, the current line follows the music automatically. When the music stops, the line stays where it is. The host can still move it by hand. A note under the panel says "Lyrics follow the music while it plays".
@@ -216,7 +221,7 @@ Also present: **Reset collection**, **End game & show winner**, **View scoreboar
   - **Hide lyrics** switches instantly to the **karaoke track** at the same point in the song, so the singer carries it alone; **Show lyrics** switches back to the vocals. Hiding single lines does not switch.
   - Stop music stops both; Resume resyncs them. If the vocal version ends early or hasn't loaded yet, the karaoke track plays.
   - The note under the lyrics panel adds "Vocals play while the lyrics show · Hide lyrics switches to the karaoke track".
-- A status pill shows **Music playing** (green dot) or **Music stopped · sing from memory!** (amber). It appears only in the singing stage. For a song with a vocal version it reads **Music playing · with vocals** or **Music playing · karaoke**.
+- A status pill shows **Music playing** (green dot) or **Music stopped · sing from memory!** (amber). It appears only in the singing stage. For a song with a vocal version it reads **Music playing · with vocals** or **Music playing · karaoke**. On a blank line it reads **Music silent · sing the blank!** (pink). With lines hidden, the note under the lyrics panel adds "The music goes silent on blank lines".
 
 ### 4.5 Keyboard shortcuts (host)
 
@@ -289,7 +294,7 @@ All screens are 16:9 with 32–48px outer padding and the shared neon theme (sec
 - **Header:** "Host control panel", subtitle "Everything the host needs, in one place. Opens over the stage; the room keeps seeing the game.", and **Back to stage**.
 - **Three control groups** (cards of 2-column icon buttons): **Music** (8, purple, Play is the primary), **Lyrics** (7 incl. previous/next line, pink, Hide next line is the primary), **Game** (Select player dropdown, Confirm answer as the primary, Start singing, Award, Next round, Restart round, Nobody got it; blue).
 - **Now playing card:** the title (or "Title hidden" during Stage 1), a progress bar, stat tiles Played (3 / 20) and Singer, "Play a specific song next…", and the buttons Cloud backup, Scoreboard, End game and Reset collection.
-- **Song library:** song selector (marks "(no audio)", "(no lyrics)", "(timed lyrics)", "(vocal)"), the karaoke drop zone ("Drop the karaoke track or browse · Karaoke track (no singing) · MP3, M4A or WAV"), the **Vocal version (with singing)** row ("Plays while the lyrics show · optional", with a remove button), Clip start (m:ss), Clip length (sec) and Vocal sync (sec), the authorized-lyrics textarea with **Attach lyrics file** and the timed/plain status, and **Save song**.
+- **Song library:** song selector (marks "(no audio)", "(no lyrics)", "(timed lyrics)", "(vocal)"), the karaoke drop zone ("Drop the karaoke track or browse · Karaoke track (no singing) · MP3, M4A or WAV"), the **Vocal version (with singing)** row ("Plays while the lyrics show · optional", with a remove button), Clip start (m:ss), Clip length (sec) and Vocal sync (sec), the authorized-lyrics textarea with **Attach lyrics file**, **Time lyrics** and the timed/plain status, and **Save song**.
 - **Shortcuts card:** the table from section 4.5.
 
 ### 5.5 Player scoreboard
@@ -423,7 +428,7 @@ src/
   audio/      AudioController
   cloud/      Supabase client + backup helpers, CloudContext (sync), CloudButton (dialog), tests
   screens/    MainDashboard, GuessSong, SingChallenge, HostPanel, Scoreboard
-  components/ Stage, ScreenHeader, ExitGame, SongListEditor, ImportAudio, MusicDock, MusicPill, LyricsKaraoke, Waveform,
+  components/ Stage, ScreenHeader, ExitGame, SongListEditor, ImportAudio, LyricsTimer, MusicDock, MusicPill, LyricsKaraoke, Waveform,
               WaveStrip, PlayerAvatar, Icon
   data/songs.ts   the 21 default titles (no lyrics), the starting list, and the first 20-song list for upgrades
   styles/     tokens.css (colors, fonts, glows), screens.css (shared pieces)
@@ -444,7 +449,8 @@ src/
 - [x] All 8 music controls behave as in section 4.3.
 - [x] The title is never visible to the room during Stage 1.
 - [x] Confirm reveals the title and lyrics, and records the guesser.
-- [x] All lyrics controls behave as in section 4.3. The hidden-line placeholder shows.
+- [x] All lyrics controls behave as in section 4.3. A hidden line shows as word blanks, and the music is silent until the next shown line.
+- [x] Time lyrics: tapping along records each line's start; the result is saved as timed lyrics.
 - [x] Timed lyrics follow the music while it plays and hold when it stops.
 - [x] The music can be stopped and resumed during singing, and the status pill updates.
 - [x] Preset and custom points award correctly. The +/− adjustments work.

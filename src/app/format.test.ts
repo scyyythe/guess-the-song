@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { lineAt, parseLyricsInput, toLrc } from './format';
+import { blankWords, lineAt, parseLyricsInput, shiftTimes, toLrc } from './format';
 import { createInitialState, reducer } from './reducer';
 
 describe('parseLyricsInput', () => {
@@ -61,5 +61,29 @@ describe('timed lyrics in the game state', () => {
     s = [{ type: 'SELECT_PLAYER', playerId: 'a' } as const, { type: 'CONFIRM_ANSWER' } as const, { type: 'START_SINGING' } as const].reduce(reducer, s);
     expect(reducer(s, { type: 'SET_LINE', line: 2 }).round!.lyrics.currentLine).toBe(2);
     expect(reducer(s, { type: 'SET_LINE', line: 9 }).round!.lyrics.currentLine).toBe(2);
+  });
+});
+
+
+describe('blankWords', () => {
+  it('draws one blank per word and keeps punctuation', () => {
+    expect(blankWords("Made up, line (here)")).toEqual([
+      { before: '', size: 4, after: '' },
+      { before: '', size: 2, after: ',' },
+      { before: '', size: 4, after: '' },
+      { before: '(', size: 4, after: ')' },
+    ]);
+  });
+  it("counts letters inside a word only (Don't → 4)", () => {
+    expect(blankWords("Can't stop")[0]).toEqual({ before: '', size: 4, after: '' });
+  });
+  it('keeps a lone dash as text', () => {
+    expect(blankWords('one - two')[1]).toEqual({ before: '-', size: 0, after: '' });
+  });
+});
+
+describe('shiftTimes', () => {
+  it('moves every time and never goes below 0', () => {
+    expect(shiftTimes([0.05, 1.234, 10], -0.1)).toEqual([0, 1.13, 9.9]);
   });
 });
