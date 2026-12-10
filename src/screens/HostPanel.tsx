@@ -328,7 +328,7 @@ function SongLibraryForm() {
   const dispatch = useDispatch();
   const ids = {
     song: useId(), start: useId(), lyrics: useId(), file: useId(), lyricsFile: useId(),
-    vocal: useId(), offset: useId(),
+    vocal: useId(), offset: useId(), offsetNote: useId(),
   };
   // Never open on the song in Stage 1: its title must stay hidden from the room.
   const [songId, setSongId] = useState(() => {
@@ -400,6 +400,14 @@ function SongLibraryForm() {
     setMessage({ tone: 'ok', text: `Removed the vocal version from song ${songNumber(state, song.id)}.` });
   };
 
+  // Vocal sync saves as the host types (no Save song needed), so it also takes effect mid-song.
+  const changeOffset = (text: string) => {
+    setOffset(text);
+    const sec = Number(text.replace(',', '.'));
+    if (!song.vocal || vocalFile || text.trim() === '' || !Number.isFinite(sec) || Math.abs(sec) > 600) return;
+    dispatch({ type: 'UPDATE_SONG', songId: song.id, patch: { vocalOffsetSec: Math.round(sec * 100) / 100 } });
+  };
+
   const onDrop = (e: DragEvent) => {
     e.preventDefault();
     setDragging(false);
@@ -414,7 +422,7 @@ function SongLibraryForm() {
     if (duration > 0 && clipStart >= duration) {
       return setMessage({ tone: 'error', text: `Start at must be before the end of the track (${formatTime(duration)}).` });
     }
-    const vocalOffset = offset.trim() === '' ? 0 : Number(offset);
+    const vocalOffset = offset.trim() === '' ? 0 : Number(offset.replace(',', '.'));
     if (!Number.isFinite(vocalOffset) || Math.abs(vocalOffset) > 600) {
       return setMessage({ tone: 'error', text: 'Vocal sync must be a number of seconds, like 1.5 or -0.8.' });
     }
@@ -622,7 +630,8 @@ function SongLibraryForm() {
                 type="number"
                 step={0.1}
                 value={offset}
-                onChange={(e) => setOffset(e.target.value)}
+                onChange={(e) => changeOffset(e.target.value)}
+                aria-describedby={ids.offsetNote}
               />
             </div>
           )}
@@ -632,6 +641,11 @@ function SongLibraryForm() {
             </button>
           )}
         </div>
+        {(song.vocal || vocalFile) && (
+          <p id={ids.offsetNote} className="host-note host-note--small">
+            {song.vocal && !vocalFile ? 'Vocal sync saves as you type, and works mid-song.' : 'Vocal sync is saved with Save song.'}
+          </p>
+        )}
       </div>
 
       <div className="host-lib-col">

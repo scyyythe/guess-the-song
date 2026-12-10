@@ -43,6 +43,8 @@ const ICONS = {
   arrowRight: <path d="M5 12h14M13 6l6 6-6 6" />,
   arrowLeft: <path d="M19 12H5M11 6l-6 6 6 6" />,
   lineUp: <path d="M12 19V5M6 11l6-6 6 6" />,
+  rewind: <path d="M11 6l-8 6 8 6zM21 6l-8 6 8 6z" />,
+  forward: <path d="M13 6l8 6-8 6zM3 6l8 6-8 6z" />,
   lineDown: <path d="M12 5v14M6 13l6 6 6-6" />,
   crown: <path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z" />,
   music: (

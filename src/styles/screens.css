@@ -182,3 +182,7 @@
 .progress { display: flex; align-items: center; gap: 16px; font-size: 20px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .progress-track { flex: 1; height: 8px; border-radius: 999px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
 .progress-fill { height: 100%; border-radius: 999px; transition: width 0.25s linear; }
+
+/* Song position between the back / forward buttons (Stage 2 dock). */
+.dock-time { font-family: var(--font-body); font-weight: 700; font-size: 18px; color: var(--purple-light); white-space: nowrap; text-align: center; font-variant-numeric: tabular-nums; }
+.dock-time-total { color: var(--muted); }

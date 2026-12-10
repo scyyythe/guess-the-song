@@ -33,7 +33,7 @@ Tests: `npm test`
    - Optional: add a **Vocal version (with singing)** of the song. In Stage 2 the room hears the
      vocals while the lyrics are shown; **Hide lyrics** switches to the karaoke track at the same
      point so the singer is on their own. If the two files don't start at the same moment, set
-     **Vocal sync (sec)**: how many seconds the karaoke track runs ahead of the vocal version.
+     **Vocal sync (sec)**: how many seconds the karaoke track runs ahead of the vocal version. It saves as you type (no need to press Save song) and works even while the song plays.
 3. Files are stored in this browser (IndexedDB), so use the same browser on the
    same laptop at the party. The app ships with song titles only: no audio or lyrics.
 
@@ -76,6 +76,7 @@ Redirect URLs, or the sign-in link will open the wrong address.
 | G | Start singing |
 | ↓ / → and ↑ / ← | Next / previous lyric line |
 | H, Shift + H | Hide next line, hide remaining lyrics |
+| Shift + ← / Shift + → | Song back / forward 5 seconds (while singing) |
 | L | Show / hide lyrics |
 | A | Reveal all lyrics |
 | S | Scoreboard |

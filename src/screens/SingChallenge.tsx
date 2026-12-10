@@ -3,7 +3,8 @@ import { useDispatch, useGame } from '../app/GameContext';
 import { useUi } from '../app/UiContext';
 import { currentSong, MAX_POINTS, singer } from '../app/reducer';
 import { Icon } from '../components/Icon';
-import { useAudioInfo } from '../audio/AudioController';
+import { SEEK_STEP, seekMusic, useAudioInfo } from '../audio/AudioController';
+import { formatTime } from '../app/format';
 import { LyricsKaraoke } from '../components/LyricsKaraoke';
 import { MusicPill } from '../components/MusicPill';
 import { RoundLabel, ScreenHeader } from '../components/ScreenHeader';
@@ -23,7 +24,8 @@ export function SingChallenge() {
   const status = round.music.status;
   const hasAudio = Boolean(song.audio);
   const singing = round.stage === 'singing';
-  const { hasVocal, vocalsOn, blankSilent } = useAudioInfo();
+  const { hasVocal, vocalsOn, blankSilent, elapsed, duration } = useAudioInfo();
+  const canSeek = singing && hasAudio && status !== 'stopped';
 
   const total = song.lyrics.length;
   const times = song.lyricTimes;
@@ -148,6 +150,30 @@ export function SingChallenge() {
         <span className="dock-label" style={{ color: 'var(--purple-light)' }}>
           MUSIC
         </span>
+        <button
+          type="button"
+          className="icon-btn icon-btn--purple"
+          aria-label={`Back ${SEEK_STEP} seconds`}
+          title={`Back ${SEEK_STEP} s (Shift + ←)`}
+          disabled={!canSeek}
+          onClick={() => seekMusic(-SEEK_STEP)}
+        >
+          <Icon name="rewind" />
+        </button>
+        <span className="dock-time" aria-label="Song position">
+          {formatTime(song.clipStartSec + elapsed)}
+          {duration > 0 && <span className="dock-time-total"> / {formatTime(duration)}</span>}
+        </span>
+        <button
+          type="button"
+          className="icon-btn icon-btn--purple"
+          aria-label={`Forward ${SEEK_STEP} seconds`}
+          title={`Forward ${SEEK_STEP} s (Shift + →)`}
+          disabled={!canSeek}
+          onClick={() => seekMusic(SEEK_STEP)}
+        >
+          <Icon name="forward" />
+        </button>
         <button
           type="button"
           className="dock-btn dock-btn--amber"

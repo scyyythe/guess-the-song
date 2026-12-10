@@ -22,6 +22,14 @@ type AudioInfo = {
 const AudioCtx = createContext<AudioInfo>({ elapsed: 0, duration: 0, missingFile: false, hasVocal: false, vocalsOn: false, blankSilent: false });
 export const useAudioInfo = () => useContext(AudioCtx);
 
+/** Seconds the back / forward buttons move the song. */
+export const SEEK_STEP = 5;
+const seekListeners = new Set<(delta: number) => void>();
+/** Move the playing (or paused) song back (negative) or forward by some seconds. */
+export function seekMusic(delta: number): void {
+  seekListeners.forEach((f) => f(delta));
+}
+
 /**
  * The karaoke track: one <audio> element driven by state, status + cue (restart from the start point).
  * It plays the whole song from the start point to the end, in both stages.
@@ -91,10 +99,14 @@ export function AudioController({ children }: { children: ReactNode }) {
   }, [vocalUrl]);
 
   // Keep the vocal version in step with the karaoke track and pick which one the room hears.
+  const syncedOffset = useRef(vocalOffset);
   useEffect(() => {
     const a = ref.current;
     const v = vocalRef.current;
     if (!a || !v) return;
+    // A new vocal sync (edited while the song plays) moves the vocals at once, even by a little.
+    let force = syncedOffset.current !== vocalOffset;
+    syncedOffset.current = vocalOffset;
     const sync = () => {
       const target = a.currentTime - vocalOffset;
       const usable =
@@ -107,7 +119,8 @@ export function AudioController({ children }: { children: ReactNode }) {
       if (!usable) {
         if (!v.paused) v.pause();
       } else {
-        if (Math.abs(v.currentTime - target) > 0.3) v.currentTime = target;
+        if (force || Math.abs(v.currentTime - target) > 0.3) v.currentTime = target;
+        force = false;
         if (v.paused) v.play().catch(() => {});
         vocals = lyricsVisible && v.readyState >= 3 && !v.paused;
       }
@@ -184,6 +197,22 @@ export function AudioController({ children }: { children: ReactNode }) {
       whenReady(seekToStart);
     }
   }, [url, status, cueKey, clipStart, dispatch]);
+
+  // Back / forward: move the song; timed lyrics jump to the line at the new point.
+  useEffect(() => {
+    const onSeek = (delta: number) => {
+      const a = ref.current;
+      if (!a || !url || status === 'stopped' || a.readyState < 1) return;
+      const end = Number.isFinite(a.duration) ? Math.max(0, a.duration - 0.5) : Infinity;
+      a.currentTime = Math.max(0, Math.min(end, a.currentTime + delta));
+      setInfo((i) => ({ ...i, elapsed: Math.max(0, a.currentTime - clipStart) }));
+      if (stage === 'singing' && lyricTimes?.length) dispatch({ type: 'SET_LINE', line: lineAt(lyricTimes, a.currentTime) });
+    };
+    seekListeners.add(onSeek);
+    return () => {
+      seekListeners.delete(onSeek);
+    };
+  }, [url, status, clipStart, stage, lyricTimes, dispatch]);
 
   // Track progress; the song plays through to its end.
   useEffect(() => {

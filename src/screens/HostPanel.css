@@ -125,3 +125,4 @@
 .host-vocal-text span { font-size: 15px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .host-clip--vocal { grid-template-columns: 1fr 1fr auto; }
 .host-clip--vocal label { font-size: 15px; }
+.host-note--small { font-size: 15px; margin-top: -4px; }

@@ -140,7 +140,7 @@ Requirements:
 - **Reset collection:** clears the played list (after a confirmation).
 - **Per-song settings (Song library, in the Host control panel):**
   - **Karaoke track** (no singing): MP3, M4A or WAV (drop or browse). Stored in IndexedDB so it works offline; its duration is read on upload. Played in full in Stage 1, and in Stage 2 once the lyrics are hidden.
-  - **Vocal version** (with singing, optional): the same song with the singer's voice. It needs the karaoke track too. In Stage 2 it plays while the lyrics are shown (section 4.4). **Vocal sync (sec)** is how many seconds the karaoke track runs ahead of the vocal version (karaoke time = vocal time + sync; may be negative; at most ±600), for files that don't start at the same moment.
+  - **Vocal version** (with singing, optional): the same song with the singer's voice. It needs the karaoke track too. In Stage 2 it plays while the lyrics are shown (section 4.4). **Vocal sync (sec)** is how many seconds the karaoke track runs ahead of the vocal version (karaoke time = vocal time + sync; may be negative; at most ±600), for files that don't start at the same moment. Once the song has a saved vocal version, Vocal sync saves as the host types (no Save song needed) and takes effect at once, even mid-song.
   - **Start at** (m:ss, default 0:00): where the song starts playing in both stages (stored as `clipStartSec`). The song then plays to its end; there is no clip length (removed 2026-12-09 at the host's request).
   - **Authorized lyrics:** pasted text, one lyric line per row (blank rows are ignored), or an attached **lyrics file** (`.lrc` or `.txt`) via **Attach lyrics file**.
     - Text is treated as **timed (LRC)** when it has at least as many `[mm:ss.xx]` rows as plain rows. Tag rows like `[ar:…]` and stamps with no text are skipped; a row with several stamps repeats the line; `[offset:±ms]` is honored (positive = earlier).
@@ -191,6 +191,7 @@ All controls are reachable from the host UI. Stage screens show the relevant sub
 | Hide Next Line | Hide the first still-visible line after the current line. |
 | Hide Remaining Lyrics | Hide every line after the current line. |
 | Next line / Previous line | Move the current line by hand (also works with timed lyrics). |
+| Back / Forward 5 s | Music group of the Stage 2 dock (and Shift + ← / →): move the song 5 seconds while singing, with the position ("1:05 / 3:58") between the buttons. Both tracks move together and timed lyrics jump to the line at the new point. Disabled before singing starts and when the music is stopped. |
 
 **Game**
 | Control | Behavior |
@@ -237,6 +238,7 @@ Ignored while typing in a field and while a dialog that blocks shortcuts (Exit g
 | ↑ / ← | Previous lyric line |
 | H | Hide next line |
 | Shift + H | Hide remaining lyrics |
+| Shift + ← / Shift + → | Song back / forward 5 seconds (singing stage) |
 | L | Show / hide lyrics |
 | A | Reveal all lyrics |
 | S | Scoreboard |
@@ -288,7 +290,7 @@ All screens are 16:9 with 32–48px outer padding and the shared neon theme (sec
 - **Singer + song:** mic avatar (pink glow), "{Player} is on the mic", and the song title (≈56px, glowing).
 - **Lyrics panel:** karaoke display (section 4.4), or the "NO LYRICS!" state when hidden. With timed lyrics, the note "Lyrics follow the music while it plays" sits under it; with a vocal version, "Vocals play while the lyrics show · Hide lyrics switches to the karaoke track".
 - **Right panel "Judge the performance"** (360px): the **+1** preset (blue glow when selected), a "Custom points" number input, **Award +N to {Player}** (blue), **View scoreboard** and **Next round** (purple). In the reveal stage a "Correct!" panel takes its place, with **START SINGING** and View scoreboard.
-- **Bottom dock:** a LYRICS group (Show lyrics, Hide lyrics, Reveal all, **Hide next line** as the primary pink button, Hide remaining, previous/next line arrows) and a MUSIC group (**Stop music** / Resume music, amber) plus All controls.
+- **Bottom dock:** a LYRICS group (Show lyrics, Hide lyrics, Reveal all, **Hide next line** as the primary pink button, Hide remaining, previous/next line arrows) and a MUSIC group (back 5 s, the song position, forward 5 s, **Stop music** / Resume music in amber) plus All controls.
 
 ### 5.4 Host control panel (overlay)
 - **Header:** "Host control panel", subtitle "Everything the host needs, in one place. Opens over the stage; the room keeps seeing the game.", and **Back to stage**.

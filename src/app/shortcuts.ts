@@ -1,3 +1,4 @@
+import { SEEK_STEP, seekMusic } from '../audio/AudioController';
 import { useEffect } from 'react';
 import { useDispatch, useGame } from './GameContext';
 import { useUi } from './UiContext';
@@ -11,6 +12,8 @@ export const SHORTCUTS: { keys: string; action: string }[] = [
   { keys: '↑ / ←', action: 'Previous lyric line' },
   { keys: 'H', action: 'Hide next line' },
   { keys: 'Shift + H', action: 'Hide remaining lyrics' },
+  { keys: 'Shift + ←', action: 'Song back 5 seconds (singing)' },
+  { keys: 'Shift + →', action: 'Song forward 5 seconds (singing)' },
   { keys: 'L', action: 'Show / hide lyrics' },
   { keys: 'A', action: 'Reveal all lyrics' },
   { keys: 'S', action: 'Scoreboard' },
@@ -57,6 +60,8 @@ export function useHostShortcuts() {
         dispatch({ type: 'CONFIRM_ANSWER' });
       } else if (key === 'g' && playing && stage === 'revealed') {
         dispatch({ type: 'START_SINGING' });
+      } else if ((key === 'ArrowLeft' || key === 'ArrowRight') && e.shiftKey && playing && stage === 'singing') {
+        seekMusic(key === 'ArrowLeft' ? -SEEK_STEP : SEEK_STEP);
       } else if ((key === 'ArrowDown' || key === 'ArrowRight') && lyricsOn) {
         dispatch({ type: 'NEXT_LINE' });
       } else if ((key === 'ArrowUp' || key === 'ArrowLeft') && lyricsOn) {
